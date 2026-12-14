@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Máximos del equipo</title>
+<meta name="theme-color" content="#0e1014">
+<style>
+:root{--bg:#0e1014;--card:#161a21;--card2:#1d222b;--line:#2a303b;--tx:#eef1f5;--mut:#8b94a3;--ac:#c8f560;--ac2:#5fd4ff;--gold:#f5c542;--silver:#c9d1dc;--bronze:#d08a4e;--bad:#ff7a7a;--warn:#ffb347;--r:14px}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif}
+a{color:var(--ac2)}
+.wrap{max-width:1100px;margin:0 auto;padding:18px 14px 80px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:28px;margin:0;letter-spacing:-.5px}h1 span{color:var(--ac)}
+.sub{color:var(--mut);font-size:13px}
+nav{display:flex;gap:6px;overflow-x:auto;margin:12px 0 16px;padding-bottom:4px;position:sticky;top:0;background:var(--bg);z-index:5;padding-top:8px}
+nav button{flex:none}
+button,.btn{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer}
+button.on,.btn.on{background:var(--ac);color:#111;border-color:var(--ac);font-weight:600}
+button.pri{background:var(--ac);color:#111;border-color:var(--ac);font-weight:700}
+button:disabled{opacity:.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.g3{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.mut{color:var(--mut)}.sm{font-size:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--mut)}
+.chip.ac{color:#111;background:var(--ac);border-color:var(--ac)}.chip.warn{color:var(--warn);border-color:#5a4426}.chip.bad{color:var(--bad);border-color:#5a2a2a}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+select,input,textarea{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;width:100%}
+input[type=checkbox]{width:auto}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
+.filters select{width:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
+thead th{color:var(--mut);font-weight:500;font-size:12px}
+tr.sec td{color:var(--ac);font-weight:700;text-align:left;background:var(--card2);font-size:12px;letter-spacing:.5px;text-transform:uppercase}
+.tbl{overflow-x:auto}
+td.b1{color:var(--gold);font-weight:700}td.b2{color:var(--silver)}td.b3{color:var(--bronze)}
+.liga{color:var(--ac2)}
+.pod{display:flex;flex-direction:column;gap:6px}
+.pod .row{display:flex;align-items:center;gap:10px}
+.pod .n{width:22px;text-align:center;font-weight:700}
+.bar{flex:1;height:8px;background:var(--card2);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);border-radius:99px}
+.pp h2{margin:0;font-size:22px}
+.big{font-size:30px;font-weight:800;letter-spacing:-1px}
+.kv{display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;font-size:13px;align-items:center}
+.kv .d{font-size:11px}
+.up{color:var(--ac)}.down{color:var(--bad)}
+.secbars .r{display:grid;grid-template-columns:100px 1fr 36px;gap:8px;align-items:center;font-size:13px;margin:4px 0}
+ul.lect{margin:6px 0 0;padding-left:18px}ul.lect li{margin:3px 0}
+.tabs2{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+textarea{min-height:260px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
+.prev .p{background:var(--card2);border-radius:10px;padding:10px;margin-bottom:8px}
+.msg{margin-top:8px;font-size:14px}.msg.ok{color:var(--ac)}.msg.err{color:var(--bad)}
+.fsec{margin:14px 0 6px;color:var(--ac);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.spark{vertical-align:middle}
+.empty{text-align:center;padding:40px;color:var(--mut)}
+.ppl{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>Máximos <span>del equipo</span></h1><div class="sub" id="sub">Cargando…</div></div>
+  <div class="chips" id="hdrchips"></div>
+</header>
+<nav id="nav">
+  <button data-v="tabla" class="on">📊 Tabla</button>
+  <button data-v="ranking">🏆 Ranking</button>
+  <button data-v="persona">👤 Por persona</button>
+  <button data-v="agregar">➕ Agregar</button>
+  <button data-v="como">ℹ️ Cómo se calcula</button>
+</nav>
+<div class="filters" id="filters">
+  <select id="fSexo"><option value="">Todos</option><option value="H">Hombres</option><option value="M">Mujeres</option></select>
+  <select id="fEdad"><option value="">Todas las edades</option><option value="0-29">Menos de 30</option><option value="30-39">30–39</option><option value="40-49">40–49</option><option value="50-200">50 o más</option></select>
+  <select id="fPeso"><option value="">Todo peso</option><option value="0-64.9">Menos de 65 kg</option><option value="65-79.9">65–80 kg</option><option value="80-94.9">80–95 kg</option><option value="95-999">95 kg o más</option></select>
+  <select id="fCoach"><option value="">Cualquier coach</option></select>
+  <label class="chips sm mut"><input type="checkbox" id="fRel"> Con peso: relativo a su peso corporal</label>
+</div>
+<main id="main"></main>
+</div>
+<script>
+const API = "https://vault-desktop.taile0387a.ts.net/webhook/maximos";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ---------- Ejercicios ----------
+// dir: 1 = más es mejor, -1 = menos es mejor. kg: tipo de carga para «relativo a su peso».
+const SECS = [
+  ["upper","Upper"],["lower","Lower"],["res","Resistencia"],["mov","Movilidad"],["run","Trote"]
+];
+const M = [
+  {k:"pull_kg",  s:"upper", n:"Dominada 1RM", u:"kg", dir:1, kg:"lastre", liga:true},
+  {k:"dips_kg",  s:"upper", n:"Fondo 1RM", u:"kg", dir:1, kg:"lastre", liga:true},
+  {k:"broad",    s:"lower", n:"Salto largo", u:"m", dir:1, dec:2},
+  {k:"squat3",   s:"lower", n:"Sentadilla 3RM", u:"kg", dir:1, kg:"carga"},
+  {k:"hexdl3",   s:"lower", n:"Hex bar DL 3RM", u:"kg", dir:1, kg:"carga"},
+  {k:"burpees",  s:"res", n:"Burpees", u:"reps", dir:1},
+  {k:"jsquat",   s:"res", n:"Jump squat", u:"reps", dir:1},
+  {k:"pistol_izq",s:"res", n:"Pistol izq", u:"reps", dir:1, var:true},
+  {k:"pistol_der",s:"res", n:"Pistol der", u:"reps", dir:1, var:true},
+  {k:"pushups",  s:"res", n:"Lagartijas", u:"reps", dir:1},
+  {k:"dips_reps",s:"res", n:"Fondos", u:"reps", dir:1, liga:true},
+  {k:"pull_reps",s:"res", n:"Dominadas", u:"reps", dir:1, liga:true},
+  {k:"hom_der",  s:"mov", n:"Hombro der", u:"cm", dir:-1},
+  {k:"hom_izq",  s:"mov", n:"Hombro izq", u:"cm", dir:-1},
+  {k:"tob_der",  s:"mov", n:"Tobillo der", u:"cm", dir:1},
+  {k:"tob_izq",  s:"mov", n:"Tobillo izq", u:"cm", dir:1},
+  {k:"sr_con",   s:"mov", n:"Sit & reach (con esfuerzo)", u:"cm", dir:1},
+  {k:"sr_sin",   s:"mov", n:"Sit & reach (sin esfuerzo)", u:"cm", dir:1},
+  {k:"run_pace", s:"run", n:"Ritmo de trote", u:"/km", dir:-1, derivado:true},
+];
+const MK = Object.fromEntries(M.map(m=>[m.k,m]));
+
+let DB = {pruebas:[], perfiles:{}};
+let VIEW = "tabla", PSEL = null;
+
+// ---------- Utilidades ----------
+const hoy = () => new Date().toISOString().slice(0,10);
+const mmss = s => s==null?"—":`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,"0")}`;
+const fmtFecha = f => new Date(f+"T12:00").toLocaleDateString("es-MX",{day:"numeric",month:"short",year:"numeric"});
+function edadDe(p){ const pf = DB.perfiles[p]; return pf && pf.nacimiento ? new Date().getFullYear() - pf.nacimiento : null; }
+function sexoDe(p){ return DB.perfiles[p]?.sexo || null; }
+function personas(){ return [...new Set(DB.pruebas.map(r=>r.persona))].sort((a,b)=>a.localeCompare(b,"es")); }
+function pruebasDe(p){ return DB.pruebas.filter(r=>r.persona===p).sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.creado.localeCompare(b.creado)); }
+function pesoDe(p){ const s = pruebasDe(p).filter(r=>r.peso); return s.length ? s[s.length-1].peso : null; }
+// Valor de una prueba para un ejercicio: {v, liga, var, raw} o null
+function val(r,k){
+  if(k==="run_pace"){ const t=r.m.run_t?.v, d=r.m.run_km?.v; if(t&&d) return {v:t/d, raw:`${mmss(t)} en ${d} km`}; if(t) return {v:null, raw:r.m.run_t.raw||mmss(t)}; return null; }
+  const e = r.m[k]; return e ? e : null;
+}
+// Último valor de cada ejercicio (el más reciente que exista)
+function ultimo(p,k){ const s=pruebasDe(p); for(let i=s.length-1;i>=0;i--){ const e=val(s[i],k); if(e && (e.v!=null||e.raw)) return {...e, fecha:s[i].fecha, peso:s[i].peso||pesoDe(p)}; } return null; }
+function serie(p,k){ return pruebasDe(p).map(r=>({f:r.fecha, e:val(r,k), peso:r.peso||pesoDe(p)})).filter(x=>x.e&&x.e.v!=null&&!x.e.liga); }
+// Valor comparable (relativo al peso si aplica)
+function comparable(m,e,peso,rel){
+  if(!e||e.v==null||e.liga) return null;
+  if(rel && m.kg){ if(!peso) return null; return m.kg==="lastre" ? (peso+e.v)/peso : e.v/peso; }
+  return e.v;
+}
+function fmtVal(m,e,peso,rel){
+  if(!e) return "—";
+  if(e.v==null) return `<span class="liga" title="${esc(e.raw)}">${esc(e.raw||"—")}</span>`;
+  if(m.k==="run_pace") return mmss(e.v);
+  if(e.liga) return `<span class="liga" title="Con liga ${esc(e.liga)}">${e.v} 🟢</span>`;
+  if(rel && m.kg){ const c=comparable(m,e,peso,true); return c==null?`<span class="mut" title="Falta peso corporal">${e.v} kg</span>`:`${c.toFixed(2)}×`; }
+  const v = m.dec? e.v.toFixed(m.dec) : e.v;
+  const pre = m.kg==="lastre" ? "+" : "";
+  return `${pre}${v}${m.u==="reps"?"":" "+m.u}${e.var?` <span class="mut sm">${esc(e.var)}</span>`:""}`;
+}
+function enFiltro(p){
+  const s=$("#fSexo").value, e=$("#fEdad").value, w=$("#fPeso").value;
+  const co=$("#fCoach").value; if(co && !pruebasDe(p).some(r=>r.coach===co)) return false;
+  if(s && sexoDe(p)!==s) return false;
+  if(e){ const [a,b]=e.split("-").map(Number), ed=edadDe(p); if(ed==null||ed<a||ed>b) return false; }
+  if(w){ const [a,b]=w.split("-").map(Number), pe=pesoDe(p); if(pe==null||pe<a||pe>b) return false; }
+  return true;
+}
+// Ranking de un ejercicio entre personas filtradas
+function rank(m, ppl, rel){
+  const rows = ppl.map(p=>{ const e=ultimo(p,m.k); return {p, e, c:comparable(m,e,e?.peso,rel)}; }).filter(x=>x.e);
+  const ok = rows.filter(x=>x.c!=null).sort((a,b)=> m.dir>0 ? b.c-a.c : a.c-b.c);
+  const asist = rows.filter(x=>x.c==null);
+  return {ok, asist};
+}
+
+// ---------- Referencias (aproximadas) ----------
+// Lagartijas: ACSM por edad y sexo (en mujeres la tabla es con rodillas: es una vara alta para lagartija completa).
+const PUSH = {H:[[29,[36,29,22,17]],[39,[30,22,17,12]],[49,[25,17,13,10]],[59,[21,13,10,7]],[200,[18,11,8,5]]],
+              M:[[29,[30,21,15,10]],[39,[27,20,13,8]],[49,[24,15,11,5]],[59,[21,11,7,2]],[200,[17,12,5,2]]]};
+const NIV5 = ["Excelente","Muy bien","Bien","Regular","Por mejorar"];
+function nivelPush(v,sexo,edad){ if(!sexo||edad==null) return null; const t=PUSH[sexo].find(x=>edad<=x[0])[1]; const i=t.findIndex(c=>v>=c); return NIV5[i<0?4:i]; }
+const BROAD = {H:[2.50,2.41,2.31,2.21], M:[2.01,1.91,1.81,1.71]};
+function nivelBroad(v,sexo){ if(!sexo) return null; const i=BROAD[sexo].findIndex(c=>v>=c); return NIV5[i<0?4:i]; }
+// Fuerza: 1RM estimado = 3RM × 1.1 (Epley), en veces el peso corporal
+const STD = {squat3:{H:[2.0,1.5,1.25,0.75],M:[1.5,1.0,0.75,0.5]}, hexdl3:{H:[2.5,2.0,1.5,1.0],M:[1.75,1.25,1.0,0.5]}};
+const NIVF = ["Avanzado","Intermedio","Novato","Principiante","Inicial"];
+function nivelFuerza(k,v,peso,sexo){ if(!sexo||!peso) return null; const r=v*1.1/peso; const i=STD[k][sexo].findIndex(c=>r>=c); return `${NIVF[i<0?4:i]} (${r.toFixed(2)}× su peso)`; }
+
+// ---------- Vistas ----------
+function render(){
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===VIEW));
+  $("#filters").style.display = ["tabla","ranking"].includes(VIEW) ? "" : "none";
+  const ppl = personas();
+  const ult = DB.pruebas.map(r=>r.fecha).sort().pop();
+  $("#sub").textContent = ppl.length ? `${ppl.length} personas · última prueba ${fmtFecha(ult)}` : "Sin registros todavía";
+  ({tabla:vTabla, ranking:vRanking, persona:vPersona, agregar:vAgregar, como:vComo})[VIEW]();
+}
+function vTabla(){
+  const rel=$("#fRel").checked, ppl=personas().filter(enFiltro);
+  if(!ppl.length){ $("#main").innerHTML=`<div class="card empty">Nadie con ese filtro. ${faltanPerfiles()}</div>`; return; }
+  let h=`<div class="card tbl"><table><thead><tr><th>Ejercicio</th>${ppl.map(p=>`<th><a href="#" data-p="${esc(p)}">${esc(p)}</a></th>`).join("")}</tr></thead><tbody>`;
+  for(const [s,sn] of SECS){
+    h+=`<tr class="sec"><td colspan="${ppl.length+1}">${sn}</td></tr>`;
+    for(const m of M.filter(x=>x.s===s)){
+      const {ok}=rank(m,ppl,rel), pos=Object.fromEntries(ok.map((x,i)=>[x.p,i]));
+      h+=`<tr><td>${m.n}</td>${ppl.map(p=>{const e=ultimo(p,m.k);const i=pos[p];return `<td class="${i===0?"b1":i===1?"b2":i===2?"b3":""}">${fmtVal(m,e,e?.peso,rel)}</td>`}).join("")}</tr>`;
+    }
+  }
+  h+=`<tr class="sec"><td colspan="${ppl.length+1}">Skill</td></tr><tr><td>Skill</td>${ppl.map(p=>{const s=pruebasDe(p).filter(r=>r.skill).pop();return `<td class="sm">${esc(s?.skill||"—")}</td>`}).join("")}</tr>`;
+  h+=`</tbody></table></div><div class="sm mut">🥇 dorado, 🥈 plata, 🥉 bronce por ejercicio. 🟢 = con liga (no compite en el podio). En movilidad de hombro y en ritmo de trote, menos es mejor. ${faltanPerfiles()}</div>`;
+  $("#main").innerHTML=h;
+}
+function faltanPerfiles(){
+  const f = personas().filter(p=>!sexoDe(p)||edadDe(p)==null||!pesoDe(p));
+  return f.length ? `<br>Para filtrar por sexo, edad y peso falta completar el perfil de: <b>${f.map(esc).join(", ")}</b> (en ➕ Agregar › Mi perfil y peso).` : "";
+}
+function vRanking(){
+  const rel=$("#fRel").checked, ppl=personas().filter(enFiltro);
+  let h=`<div class="grid g3">`;
+  for(const m of M){
+    const {ok,asist}=rank(m,ppl,rel); if(!ok.length&&!asist.length) continue;
+    const best=ok[0]?.c, worst=ok[ok.length-1]?.c;
+    h+=`<div class="card"><div class="mut sm">${SECS.find(s=>s[0]===m.s)[1]}</div><b>${m.n}</b>${rel&&m.kg?' <span class="chip">× peso</span>':""}<div class="pod" style="margin-top:10px">`;
+    ok.forEach((x,i)=>{ const pct = m.dir>0 ? (best?x.c/best:0) : (x.c?best/x.c:0);
+      h+=`<div class="row"><span class="n">${["🥇","🥈","🥉"][i]||i+1}</span><span style="width:80px">${esc(x.p)}</span><span class="bar"><i style="width:${Math.max(4,pct*100)}%"></i></span><span style="width:70px;text-align:right">${fmtVal(m,x.e,x.e.peso,rel)}</span></div>`; });
+    asist.forEach(x=>{ h+=`<div class="row sm mut"><span class="n">·</span><span style="width:80px">${esc(x.p)}</span><span style="flex:1">${fmtVal(m,x.e,x.e.peso,rel)}</span></div>`; });
+    h+=`</div></div>`;
+  }
+  $("#main").innerHTML=h+`</div>`;
+}
+// Índice 0–100 de una persona por sección: su valor contra el mejor del equipo
+function indices(p){
+  const ppl=personas(), out={};
+  for(const [s] of SECS){
+    const xs=[];
+    for(const m of M.filter(x=>x.s===s)){
+      const {ok}=rank(m,ppl,false); const me=ok.find(x=>x.p===p); if(!me||!ok.length) continue;
+      const best=ok[0].c; xs.push(m.dir>0 ? (best? me.c/best : 0) : (me.c? best/me.c : 0));
+    }
+    out[s]= xs.length ? Math.round(xs.reduce((a,b)=>a+b,0)/xs.length*100) : null;
+  }
+  return out;
+}
+function lectura(p){
+  const ppl=personas(), L=[], fuertes=[], debiles=[];
+  for(const m of M){ const {ok}=rank(m,ppl,false); if(ok.length<3) continue; const i=ok.findIndex(x=>x.p===p); if(i<0) continue;
+    if(i===0) fuertes.push(m.n); else if(i===ok.length-1) debiles.push(m.n); }
+  if(fuertes.length) L.push(`💪 <b>El mejor del equipo en:</b> ${fuertes.join(", ")}.`);
+  if(debiles.length) L.push(`🎯 <b>Último lugar del equipo en:</b> ${debiles.join(", ")}. Ahí está la ganancia más rápida.`);
+  const u=k=>ultimo(p,k)?.v;
+  const asim=(a,b,n,lim,menos)=>{ const x=u(a),y=u(b); if(x==null||y==null) return; const d=Math.abs(x-y); if(d>=lim){ const peor = menos ? (x>y?"derecho":"izquierdo") : (x<y?"derecho":"izquierdo"); L.push(`⚖️ <b>Asimetría en ${n}:</b> ${d.toFixed(0)} cm de diferencia; el lado ${peor} está más limitado.`);} };
+  asim("hom_der","hom_izq","hombro",5,true); asim("tob_der","tob_izq","tobillo",3,false);
+  const pi=u("pistol_izq"), pd=u("pistol_der"); if(pi&&pd&&Math.abs(pi-pd)/Math.max(pi,pd)>=0.2) L.push(`⚖️ <b>Pierna más débil:</b> la ${pi<pd?"izquierda":"derecha"} (${Math.min(pi,pd)} contra ${Math.max(pi,pd)} reps en pistol).`);
+  const tb=[u("tob_der"),u("tob_izq")].filter(x=>x!=null); if(tb.length&&Math.min(...tb)<10) L.push(`🦶 <b>Tobillo:</b> por debajo de 10 cm en la prueba de rodilla a la pared, el valor que suele tomarse como normal. Limita la sentadilla profunda y la pistol.`);
+  const sx=sexoDe(p), ed=edadDe(p), ps=pesoDe(p);
+  const pu=u("pushups"); const np = pu!=null&&nivelPush(pu,sx,ed); if(np) L.push(`📏 <b>Lagartijas para su edad y sexo:</b> ${np} (tabla ACSM).`);
+  const br=u("broad"); const nb = br!=null&&nivelBroad(br,sx); if(nb) L.push(`📏 <b>Salto largo para su sexo:</b> ${nb}.`);
+  for(const k of ["squat3","hexdl3"]){ const v=u(k); const n=v!=null&&nivelFuerza(k,v,ps,sx); if(n) L.push(`📏 <b>${MK[k].n}:</b> ${n}.`); }
+  const rp=u("run_pace"); if(rp&&rp<180) L.push(`⚠️ <b>Revisar el trote:</b> da un ritmo de ${mmss(rp)}/km, más rápido que un ritmo de élite. Seguramente el tiempo o la distancia están mal capturados.`);
+  const pr=progreso(p); if(pr.length){ const sube=pr.filter(x=>x.mej>0).length; L.push(`📈 <b>Contra su prueba anterior:</b> mejoró en ${sube} de ${pr.length} ejercicios (promedio ${prom(pr.map(x=>x.mej))>=0?"+":""}${prom(pr.map(x=>x.mej)).toFixed(0)}%).`); }
+  if(!sx||ed==null||!ps) L.push(`ℹ️ <b>Falta completar ${[!sx&&"sexo",ed==null&&"edad",!ps&&"peso"].filter(Boolean).join(", ")}</b> para compararse con su edad y sexo y calcular la fuerza relativa a su peso.`);
+  return L;
+}
+const prom=a=>a.reduce((x,y)=>x+y,0)/(a.length||1);
+function progreso(p){
+  const out=[];
+  for(const m of M){ const s=serie(p,m.k); if(s.length<2) continue; const a=s[s.length-2].e.v, b=s[s.length-1].e.v; if(!a) continue;
+    out.push({m, a, b, mej: (m.dir>0 ? (b-a)/a : (a-b)/a)*100}); }
+  return out;
+}
+function spark(p,k){
+  const s=serie(p,k); if(s.length<2) return "";
+  const vs=s.map(x=>x.e.v), mn=Math.min(...vs), mx=Math.max(...vs), W=70,H=20, dir=MK[k].dir;
+  const pts=vs.map((v,i)=>`${(i/(vs.length-1)*W).toFixed(1)},${(mx===mn?H/2:(dir>0? H-(v-mn)/(mx-mn)*H : (v-mn)/(mx-mn)*H)).toFixed(1)}`).join(" ");
+  return `<svg class="spark" width="${W}" height="${H+2}"><polyline points="${pts}" fill="none" stroke="var(--ac)" stroke-width="2"/></svg>`;
+}
+function vPersona(){
+  const ppl=personas(); if(!ppl.length){ $("#main").innerHTML=`<div class="card empty">Sin registros.</div>`; return; }
+  if(!PSEL||!ppl.includes(PSEL)) PSEL=ppl[0];
+  const p=PSEL, pf=DB.perfiles[p]||{}, ed=edadDe(p), ps=pesoDe(p), ix=indices(p), pr=progreso(p), prs=pruebasDe(p);
+  const skill = prs.filter(r=>r.skill).pop()?.skill;
+  let h=`<div class="ppl">${ppl.map(x=>`<button class="${x===p?"on":""}" data-sel="${esc(x)}">${esc(x)}</button>`).join("")}</div>`;
+  h+=`<div class="grid g2"><div class="card pp"><h2>${esc(p)}</h2><div class="chips" style="margin:8px 0 12px">
+    <span class="chip">${pf.sexo==="H"?"Hombre":pf.sexo==="M"?"Mujer":"sexo ?"}</span><span class="chip">${ed!=null?ed+" años":"edad ?"}</span>
+    <span class="chip">${ps?ps+" kg":"peso ?"}</span><span class="chip">${pf.estatura?pf.estatura+" cm":"estatura ?"}</span>
+    <span class="chip">${prs.length} prueba${prs.length===1?"":"s"}</span>${skill?`<span class="chip ac">Skill: ${esc(skill)}</span>`:""}</div>
+    <div class="secbars">${SECS.map(([s,sn])=>`<div class="r"><span>${sn}</span><span class="bar"><i style="width:${ix[s]??0}%"></i></span><b>${ix[s]??"—"}</b></div>`).join("")}</div>
+    <div class="sm mut" style="margin-top:6px">Índice 0–100 por área: su marca contra la mejor del equipo (100 = el mejor en todo).</div></div>
+    <div class="card"><b>Lectura automática</b><ul class="lect">${lectura(p).map(x=>`<li>${x}</li>`).join("")||"<li class='mut'>Todavía no hay suficientes datos.</li>"}</ul>
+    <div style="margin-top:12px" class="chips"><button id="copiaIA">📋 Copiar datos para preguntarle a la IA</button><span class="sm mut" id="copiaMsg"></span></div></div></div>`;
+  h+=`<div class="card"><b>Marcas</b><div class="grid g3" style="margin-top:10px">`;
+  for(const [s,sn] of SECS){
+    h+=`<div><div class="fsec" style="margin-top:0">${sn}</div><div class="kv">`;
+    for(const m of M.filter(x=>x.s===s)){ const e=ultimo(p,m.k); const g=pr.find(x=>x.m.k===m.k);
+      h+=`<span>${m.n}</span><span>${spark(p,m.k)}</span><b>${fmtVal(m,e,e?.peso,false)}${g?` <span class="d ${g.mej>=0?"up":"down"}">${g.mej>=0?"▲":"▼"}${Math.abs(g.mej).toFixed(0)}%</span>`:""}</b>`; }
+    h+=`</div></div>`;
+  }
+  h+=`</div></div><div class="card"><b>Historial de pruebas</b><div class="tbl" style="margin-top:8px"><table><thead><tr><th>Fecha</th><th>Peso</th><th>Coach / anotó</th><th>Resultados</th><th></th></tr></thead><tbody>${prs.slice().reverse().map(r=>`<tr><td>${fmtFecha(r.fecha)}</td><td>${r.peso?r.peso+" kg":"—"}</td><td>${esc(r.coach||"—")}</td><td>${Object.keys(r.m).length} datos</td><td><button class="sm" data-del="${r.id}">Borrar</button></td></tr>`).join("")}</tbody></table></div></div>`;
+  $("#main").innerHTML=h;
+  $("#copiaIA").onclick=()=>{ navigator.clipboard.writeText(textoIA(p)).then(()=>$("#copiaMsg").textContent="Copiado. Pégalo en ChatGPT o Claude."); };
+}
+function textoIA(p){
+  const pf=DB.perfiles[p]||{}; let t=`Eres mi entrenador de calistenia y fuerza. Analiza mis pruebas de máximos: dime mis fortalezas, mis debilidades, asimetrías, cómo voy contra lo esperado para mi edad, sexo y peso, y qué 3 cosas priorizar las próximas 8 semanas.\n\nPersona: ${p}\nSexo: ${pf.sexo==="H"?"hombre":pf.sexo==="M"?"mujer":"?"} · Edad: ${edadDe(p)??"?"} · Peso: ${pesoDe(p)??"?"} kg · Estatura: ${pf.estatura??"?"} cm\n`;
+  for(const r of pruebasDe(p)){ t+=`\nPrueba ${r.fecha}${r.peso?` (peso ${r.peso} kg)`:""}${r.skill?` · Skill: ${r.skill}`:""}\n`;
+    for(const m of M){ const e=val(r,m.k); if(e) t+=`- ${m.n}: ${m.k==="run_pace"?(e.v?mmss(e.v)+"/km ("+e.raw+")":e.raw):(e.raw||e.v+" "+m.u)}${e.liga?" [con liga "+e.liga+"]":""}\n`; } }
+  t+=`\nPromedios del equipo (${personas().length} personas):\n`;
+  for(const m of M){ const xs=personas().map(x=>ultimo(x,m.k)).filter(e=>e&&e.v!=null&&!e.liga).map(e=>e.v); if(xs.length) t+=`- ${m.n}: ${m.k==="run_pace"?mmss(prom(xs))+"/km":prom(xs).toFixed(1)+" "+m.u}\n`; }
+  return t;
+}
+
+// ---------- Agregar ----------
+let MODO="pegar";
+function vAgregar(){
+  const ppl=personas();
+  let h=`<div class="tabs2"><button data-modo="pegar" class="${MODO==="pegar"?"on":""}">📋 Pegar del WhatsApp</button><button data-modo="form" class="${MODO==="form"?"on":""}">✍️ Formulario</button><button data-modo="perfil" class="${MODO==="perfil"?"on":""}">🧍 Mi perfil y peso</button></div>
+  <div class="card"><div class="fg"><label class="f">Código del grupo<input id="codigo" type="password" inputmode="numeric" value="${esc(localStorage.mxCodigo||"")}"></label>
+  <label class="f">Coach / quién anota<input id="coach" placeholder="Tu nombre" value="${esc(localStorage.mxCoach||"")}"></label></div>
+  <div class="sm mut" style="margin-top:8px">Cualquiera del grupo puede anotar a otra persona. Si el nombre no existe, se da de alta solo. Queda registrado quién la coacheó o anotó.</div></div>`;
+  if(MODO==="pegar") h+=`<div class="grid g2"><div class="card"><b>Pega el mensaje tal cual</b><div class="sm mut" style="margin:4px 0 8px">Uno o varios de una vez, con el formato de siempre: el nombre, luego «Pull Up: 1RM 25 Kg», «Burpees: 110 reps», etc. Lo que diga «no registrado», «NA» o «?» se ignora.</div>
+    <textarea id="pega" placeholder="MÁXIMOS Febrero 2027&#10;César&#10;Máximos Upper&#10;Pull Up: 1RM 27 Kg&#10;…"></textarea>
+    <div class="fg" style="margin-top:10px"><label class="f">Fecha de la prueba<input type="date" id="pFecha" value="${hoy()}"></label></div></div>
+    <div class="card prev"><b>Vista previa</b><div id="prev" class="sm mut" style="margin-top:8px">Pega el texto a la izquierda.</div>
+    <button class="pri" id="gPega" style="margin-top:10px" disabled>Guardar</button><div id="msgPega" class="msg"></div></div></div>`;
+  if(MODO==="form"){
+    h+=`<div class="card"><div class="fg"><label class="f">Persona (nueva o existente)<input id="fP" list="lp" placeholder="Nombre de quien hizo la prueba"><datalist id="lp">${ppl.map(p=>`<option value="${esc(p)}">`).join("")}</datalist></label>
+      <label class="f">Fecha<input type="date" id="fF" value="${hoy()}"></label><label class="f">Peso corporal (kg)<input id="fPeso" type="number" step="0.1" inputmode="decimal"></label><label class="f">Skill (texto)<input id="fSkill" placeholder="Muscle up 1 rep"></label></div>
+      <div class="sm mut" style="margin-top:8px">Solo llena lo que hiciste; lo vacío no se guarda. En gris está tu marca anterior.</div>`;
+    for(const [s,sn] of SECS){
+      h+=`<div class="fsec">${sn}</div><div class="fg">`;
+      if(s==="run") h+=`<label class="f">Tiempo (min:seg)<input id="f_run_t" placeholder="11:15"></label><label class="f">Distancia (km)<input id="f_run_km" type="number" step="0.01" inputmode="decimal"></label>`;
+      for(const m of M.filter(x=>x.s===s&&!x.derivado)){
+        h+=`<label class="f">${m.n} (${m.kg==="lastre"?"kg de lastre":m.u})<input id="f_${m.k}" type="number" step="any" inputmode="decimal"></label>`;
+        if(m.liga) h+=`<label class="f">¿Con liga? (color)<input id="fl_${m.k}" placeholder="vacío = sin liga"></label>`;
+      }
+      h+=`</div>`;
+    }
+    h+=`<button class="pri" id="gForm" style="margin-top:14px">Guardar</button><div id="msgForm" class="msg"></div></div>`;
+  }
+  if(MODO==="perfil") h+=`<div class="card"><div class="fg"><label class="f">Persona<input id="pfP" list="lp2"><datalist id="lp2">${ppl.map(p=>`<option value="${esc(p)}">`).join("")}</datalist></label>
+    <label class="f">Sexo<select id="pfS"><option value="">—</option><option value="H">Hombre</option><option value="M">Mujer</option></select></label>
+    <label class="f">Edad<input id="pfE" type="number" inputmode="numeric"></label><label class="f">Estatura (cm)<input id="pfT" type="number" inputmode="numeric"></label>
+    <label class="f">Peso hoy (kg)<input id="pfW" type="number" step="0.1" inputmode="decimal"></label></div>
+    <div class="sm mut" style="margin-top:8px">El peso se guarda con la fecha de hoy, para calcular la fuerza relativa y su cambio en el tiempo.</div>
+    <button class="pri" id="gPerfil" style="margin-top:12px">Guardar perfil</button><div id="msgPerfil" class="msg"></div></div>`;
+  $("#main").innerHTML=h;
+  if(MODO==="pegar"){ $("#pega").oninput=prevPega; $("#pFecha").onchange=prevPega; $("#gPega").onclick=guardaPega; }
+  if(MODO==="form"){ $("#fP").onchange=prellena; $("#gForm").onclick=guardaForm; }
+  if(MODO==="perfil"){ $("#pfP").onchange=()=>{ const p=$("#pfP").value.trim(), pf=DB.perfiles[p]||{}; $("#pfS").value=pf.sexo||""; $("#pfE").value=pf.nacimiento?new Date().getFullYear()-pf.nacimiento:""; $("#pfT").value=pf.estatura||""; $("#pfW").value=pesoDe(p)||""; }; $("#gPerfil").onclick=guardaPerfil; }
+}
+function prellena(){ const p=$("#fP").value.trim(); for(const m of M){ const i=$("#f_"+m.k); if(!i) continue; const e=ultimo(p,m.k); i.placeholder=e&&e.v!=null?e.v:""; } }
+
+// ---------- Lector del mensaje de WhatsApp ----------
+const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim();
+const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const SEC_HDR = [[/^max\w* upper/,"upper"],[/^max\w* lower/,"lower"],[/^movilidad/,"mov"],[/^sit ?& ?reach/,"mov"],[/^resistencia/,"res"]];
+function campo(lbl, sec){
+  const l=norm(lbl);
+  if(/^skill/.test(l)) return "skill";
+  if(/^pull ?ups?$|^dominadas?$/.test(l)) return sec==="res" ? "pull_reps" : "pull_kg";
+  if(/^dips?$|^fondos?$/.test(l)) return sec==="res" ? "dips_reps" : "dips_kg";
+  if(/broad|salto/.test(l)) return "broad";
+  if(/squat/.test(l) && /back|3 ?rm|sentadilla/.test(l)) return "squat3";
+  if(/hex|deadlift|\bdl\b|peso muerto/.test(l)) return "hexdl3";
+  if(/run|trote|carrera/.test(l)) return "run";
+  if(/hombro/.test(l)) return /der/.test(l)?"hom_der":"hom_izq";
+  if(/tobillo/.test(l)) return /der/.test(l)?"tob_der":"tob_izq";
+  if(/con esfuerzo/.test(l)) return "sr_con";
+  if(/sin esfuerzo/.test(l)) return "sr_sin";
+  if(/burpee/.test(l)) return "burpees";
+  if(/jump ?squat/.test(l)) return "jsquat";
+  if(/pistol/.test(l)) return "pistol";
+  if(/push ?ups?|lagartija/.test(l)) return "pushups";
+  return null;
+}
+const nada = v => /no registrad|por registrar|^\s*(na|n\/a|\?|-)?\s*$/i.test(v);
+const numDe = v => { const x=v.replace(",",".").match(/[+-]?\d+(\.\d+)?/); return x?Number(x[0]):null; };
+const ligaDe = v => { const n=norm(v); if(!/liga/.test(n)||/sin liga/.test(n)&&!/con liga/.test(n)) return ""; if(/sin liga/.test(n)) return ""; const c=n.match(/liga (\w+)/); return c&&!["y","con"].includes(c[1])?c[1]:"sí"; };
+function leeValor(k, v){
+  const raw=v.trim(), out={};
+  if(nada(raw)) return out;
+  if(k==="skill"){ out.skill=raw; return out; }
+  if(k==="pull_kg"||k==="dips_kg"){
+    const kg=raw.match(/(\d+(?:[.,]\d+)?)\s*kg/i);
+    if(kg) out[k]={v:Number(kg[1].replace(",",".")), raw};
+    else if(ligaDe(raw)) out[k]={v:null, liga:ligaDe(raw), raw};
+    else if(/sin liga|rep/i.test(raw)) out[k]={v:0, raw};   // sacó al menos una sin peso → +0 kg
+    return out;
+  }
+  if(k==="run"){
+    const t=raw.match(/(\d{1,3}):(\d{2})/), d=raw.match(/(\d+(?:[.,]\d+)?)\s*km/i);
+    if(t) out.run_t={v:Number(t[1])*60+Number(t[2]), raw};
+    if(d) out.run_km={v:Number(d[1].replace(",",".")), raw};
+    return out;
+  }
+  if(k==="pistol"){
+    const n=norm(raw), b=/bulg/.test(n)?"búlgara":"";
+    for(const [lado,key] of [["izq","pistol_izq"],["der","pistol_der"]]){
+      const m=n.match(new RegExp("(\\d+)\\s*(?:bulg\\w*\\s*)?"+lado)) || n.match(new RegExp(lado+"\\w*\\s*(?:bulg\\w*\\s*)?(\\d+)"));
+      if(m) out[key]={v:Number(m[1]), var:b, raw};
+    }
+    if(!out.pistol_izq&&!out.pistol_der){ const x=numDe(raw); if(x!=null){ out.pistol_izq={v:x,var:b,raw}; out.pistol_der={v:x,var:b,raw}; } }
+    return out;
+  }
+  let x=numDe(raw); if(x==null) return out;
+  if(k==="broad" && x>10) x=x/100;
+  out[k]={v:x, raw}; const lg=ligaDe(raw); if(lg) out[k].liga=lg;
+  return out;
+}
+function parsea(texto, fechaDef){
+  const lines=texto.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  let fecha=fechaDef, cur=null, sec="upper"; const res=[], avisos=[];
+  for(const ln of lines){
+    const n=norm(ln.replace(/[:：]\s*$/,""));
+    const t=n.match(/^maximos (\w+) (\d{4})/);
+    if(t){ const mi=MESES.indexOf(t[1]); if(mi>=0) fecha=`${t[2]}-${String(mi+1).padStart(2,"0")}-01`; continue; }
+    const sh=SEC_HDR.find(([re])=>re.test(n)); if(sh){ sec=sh[1]; continue; }
+    const i=ln.indexOf(":"), lbl=i>=0?ln.slice(0,i):ln, v=i>=0?ln.slice(i+1):"";
+    const k=campo(lbl,sec);
+    if(!k){
+      if(!v.trim() && lbl.length<=25 && !/\d/.test(lbl)){ cur={persona:lbl.trim().replace(/\s+/g," "), fecha, skill:"", m:{}}; res.push(cur); sec="upper"; continue; }
+      avisos.push(`No entendí: «${ln}»`); continue;
+    }
+    if(!cur){ avisos.push(`Sin nombre antes de: «${ln}»`); continue; }
+    const o=leeValor(k,v);
+    if(o.skill) cur.skill=o.skill; else Object.assign(cur.m,o);
+  }
+  for(const r of res){ r.fecha=fecha; }
+  return {res:res.filter(r=>Object.keys(r.m).length||r.skill), avisos};
+}
+let PARSED=null;
+function prevPega(){
+  const {res,avisos}=parsea($("#pega").value, $("#pFecha").value);
+  PARSED=res; $("#gPega").disabled=!res.length;
+  if(!res.length){ $("#prev").innerHTML="Todavía no encuentro ninguna persona con resultados."; return; }
+  $("#prev").innerHTML = `<div class="mut" style="margin-bottom:8px">${res.length} persona(s) · fecha ${fmtFecha(res[0].fecha)}</div>` + res.map(r=>{
+    const nuevo=!personas().includes(r.persona);
+    return `<div class="p"><b>${esc(r.persona)}</b> ${nuevo?'<span class="chip warn">nuevo</span>':""} <span class="mut">${Object.keys(r.m).length} datos</span>${r.skill?` · Skill: ${esc(r.skill)}`:""}<div class="chips" style="margin-top:6px">${
+      M.map(m=>{ const e=val(r,m.k); return e?`<span class="chip">${m.n}: ${m.k==="run_pace"?(e.v?mmss(e.v)+"/km":esc(e.raw)):fmtVal(m,e,null,false)}</span>`:"" }).join("")}</div></div>`;
+  }).join("") + (avisos.length?`<div class="msg err">${avisos.map(esc).join("<br>")}</div>`:"");
+}
+async function enviar(obj){
+  const codigo=$("#codigo").value.trim(); if(!codigo) throw new Error("Escribe el código del grupo");
+  const body=new URLSearchParams({data:JSON.stringify({...obj,codigo})});
+  const r=await fetch(API,{method:"POST",body}); const j=await r.json();
+  if(!j.ok) throw new Error(j.error||"No se pudo guardar");
+  localStorage.mxCodigo=codigo; const co=$("#coach")?.value.trim(); if(co) localStorage.mxCoach=co; return j;
+}
+async function guardaPega(){
+  const msg=$("#msgPega"); msg.className="msg"; msg.textContent="Guardando…"; $("#gPega").disabled=true;
+  try{ const co=$("#coach").value.trim(); const j=await enviar({accion:"guardar", pruebas:PARSED.map(r=>({...r,coach:co}))}); msg.className="msg ok"; msg.textContent=`✅ Guardadas ${j.guardadas} prueba(s).`; $("#pega").value=""; await carga(false); }
+  catch(e){ msg.className="msg err"; msg.textContent=e.message; $("#gPega").disabled=false; }
+}
+async function guardaForm(){
+  const msg=$("#msgForm"); const p=$("#fP").value.trim(); if(!p){ msg.className="msg err"; msg.textContent="Falta el nombre"; return; }
+  const m={};
+  for(const x of M){ const i=$("#f_"+x.k); if(!i||i.value==="") continue; const lg=$("#fl_"+x.k)?.value.trim()||""; m[x.k]={v:Number(i.value), liga:lg, raw:""}; }
+  const t=$("#f_run_t").value.match(/(\d+):(\d{2})/), km=$("#f_run_km").value;
+  if(t) m.run_t={v:Number(t[1])*60+Number(t[2])}; if(km) m.run_km={v:Number(km)};
+  if(!Object.keys(m).length&&!$("#fSkill").value){ msg.className="msg err"; msg.textContent="Llena al menos un ejercicio"; return; }
+  msg.className="msg"; msg.textContent="Guardando…";
+  try{ await enviar({accion:"guardar", pruebas:[{persona:p, fecha:$("#fF").value, peso:$("#fPeso").value||null, skill:$("#fSkill").value, coach:$("#coach").value.trim(), m}]}); msg.className="msg ok"; msg.textContent="✅ Guardado."; await carga(false); }
+  catch(e){ msg.className="msg err"; msg.textContent=e.message; }
+}
+async function guardaPerfil(){
+  const msg=$("#msgPerfil"), p=$("#pfP").value.trim(); if(!p){ msg.className="msg err"; msg.textContent="Falta el nombre"; return; }
+  const e=$("#pfE").value, w=$("#pfW").value;
+  try{
+    await enviar({accion:"perfil", persona:p, sexo:$("#pfS").value, nacimiento:e?new Date().getFullYear()-Number(e):null, estatura:$("#pfT").value||null});
+    if(w) await enviar({accion:"guardar", pruebas:[{persona:p, fecha:hoy(), peso:Number(w), m:{peso_corporal:{v:Number(w)}}}]});
+    msg.className="msg ok"; msg.textContent="✅ Perfil guardado."; await carga(false);
+  }catch(x){ msg.className="msg err"; msg.textContent=x.message; }
+}
+function vComo(){
+  $("#main").innerHTML=`<div class="card"><b>Cómo se calcula</b><ul class="lect">
+  <li><b>Podios:</b> cada ejercicio por separado. Lo hecho con liga 🟢 se muestra pero no compite.</li>
+  <li><b>Relativo a su peso</b> (casilla arriba): dominada y fondo = (peso corporal + lastre) ÷ peso corporal; sentadilla y hex bar = carga ÷ peso corporal. Necesita que cada quien registre su peso.</li>
+  <li><b>Trote:</b> como cada quien corre distinta distancia, se compara el <b>ritmo por kilómetro</b> (tiempo ÷ km).</li>
+  <li><b>Movilidad de hombro:</b> distancia entre puños por la espalda, menos es mejor. <b>Tobillo:</b> rodilla a la pared, más es mejor (≥10 cm suele considerarse normal).</li>
+  <li><b>Índice 0–100 por área:</b> en cada ejercicio, tu marca contra la mejor del equipo; se promedian los del área.</li>
+  <li><b>Referencias por edad y sexo</b> (aproximadas): lagartijas según tablas ACSM (en mujeres la tabla es con rodillas, así que es exigente); salto largo según normas para adultos; sentadilla y hex bar estimando el 1RM como 3RM × 1.1 y comparando en veces el peso corporal.</li>
+  <li><b>Grupos de edad y peso:</b> con pocas personas, cada grupo queda chico; por eso además de filtrar, cada quien se compara contra las referencias de su edad y sexo.</li>
+  <li><b>Coach / quién anotó:</b> cada prueba guarda quién la tomó; arriba se puede filtrar por coach.</li>
+  <li><b>IA:</b> en 👤 Por persona, «Copiar datos para preguntarle a la IA» arma un texto con todo su historial y los promedios del equipo, listo para pegar en ChatGPT o Claude.</li></ul></div>`;
+}
+
+// ---------- Eventos y carga ----------
+document.addEventListener("click", async ev=>{
+  const b=ev.target.closest("[data-v],[data-p],[data-sel],[data-modo],[data-del]"); if(!b) return; ev.preventDefault();
+  if(b.dataset.v){ VIEW=b.dataset.v; render(); }
+  else if(b.dataset.p){ PSEL=b.dataset.p; VIEW="persona"; render(); }
+  else if(b.dataset.sel){ PSEL=b.dataset.sel; render(); }
+  else if(b.dataset.modo){ MODO=b.dataset.modo; render(); }
+  else if(b.dataset.del){
+    const c=localStorage.mxCodigo || prompt("Código del grupo para borrar"); if(!c) return;
+    if(!confirm("¿Borrar esta prueba?")) return;
+    const r=await fetch(API,{method:"POST",body:new URLSearchParams({data:JSON.stringify({accion:"borrar",id:b.dataset.del,codigo:c})})}).then(r=>r.json());
+    if(!r.ok) alert(r.error||"No se pudo borrar"); else { localStorage.mxCodigo=c; carga(); }
+  }
+});
+["#fSexo","#fEdad","#fPeso","#fRel","#fCoach"].forEach(s=>$(s).addEventListener("change",render));
+async function carga(rend=true){
+  try{ const j=await fetch(API,{cache:"no-store"}).then(r=>r.json()); DB={pruebas:j.pruebas||[], perfiles:j.perfiles||{}}; }
+  catch(e){ $("#sub").textContent="No se pudo conectar con el servidor de datos."; return; }
+  const cs=[...new Set(DB.pruebas.map(r=>r.coach).filter(Boolean))].sort(), fc=$("#fCoach"), cv=fc.value;
+  fc.innerHTML=`<option value="">Cualquier coach</option>`+cs.map(c=>`<option ${c===cv?"selected":""}>${esc(c)}</option>`).join("");
+  if(rend||VIEW!=="agregar") render(); else { const ppl=personas(); $("#sub").textContent=`${ppl.length} personas`; }
+}
+carga();
+</script>
+</body>
+</html>
