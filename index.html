@@ -306,7 +306,7 @@ function vPersona(){
       h+=`<span>${m.n}</span><span>${spark(p,m.k)}</span><b>${fmtVal(m,e,e?.peso,false)}${g?` <span class="d ${g.mej>=0?"up":"down"}">${g.mej>=0?"▲":"▼"}${Math.abs(g.mej).toFixed(0)}%</span>`:""}</b>`; }
     h+=`</div></div>`;
   }
-  h+=`</div></div><div class="card"><b>Historial de pruebas</b><div class="tbl" style="margin-top:8px"><table><thead><tr><th>Fecha</th><th>Peso</th><th>Coach / anotó</th><th>Resultados</th><th></th></tr></thead><tbody>${prs.slice().reverse().map(r=>`<tr><td>${fmtFecha(r.fecha)}</td><td>${r.peso?r.peso+" kg":"—"}</td><td>${esc(r.coach||"—")}</td><td>${Object.keys(r.m).length} datos</td><td><button class="sm" data-del="${r.id}">Borrar</button></td></tr>`).join("")}</tbody></table></div></div>`;
+  h+=`</div></div><div class="card"><b>Historial de pruebas</b><div class="tbl" style="margin-top:8px"><table><thead><tr><th>Fecha</th><th>Peso</th><th>Coach / anotó</th><th>Resultados</th><th></th></tr></thead><tbody>${prs.slice().reverse().map(r=>`<tr><td>${fmtFecha(r.fecha)}</td><td>${r.peso?r.peso+" kg":"—"}</td><td>${esc(r.coach||"—")}</td><td>${Object.keys(r.m).length} datos</td><td style="white-space:nowrap"><button class="sm" data-edit="${r.id}">✏️ Corregir</button> <button class="sm" data-del="${r.id}">Borrar</button></td></tr>`).join("")}</tbody></table></div></div>`;
   $("#main").innerHTML=h;
   $("#copiaIA").onclick=()=>{ navigator.clipboard.writeText(textoIA(p)).then(()=>$("#copiaMsg").textContent="Copiado. Pégalo en ChatGPT o Claude."); };
 }
@@ -320,7 +320,26 @@ function textoIA(p){
 }
 
 // ---------- Agregar ----------
-let MODO="uno", QUIEN=null;
+let MODO="uno", QUIEN=null, EDIT=null;
+// Corregir: abre una prueba guardada en los recuadros; al guardar la reemplaza (mismo id)
+function pintaUlt(){
+  const el=$("#ultP"); if(!el) return;
+  if(EDIT){ const r=DB.pruebas.find(x=>x.id===EDIT); el.innerHTML=`<span class="chip warn">✏️ Corrigiendo la prueba del ${r?fmtFecha(r.fecha):""}</span> <button class="sm" data-cancel="1">Cancelar</button> <span class="mut">Al guardar se reemplaza, no se duplica.</span>`; return; }
+  const u=QUIEN?pruebasDe(QUIEN).pop():null;
+  el.innerHTML = u ? `<span class="mut">Su última prueba: ${fmtFecha(u.fecha)}.</span> <button class="sm" data-edit="${u.id}">✏️ Corregir esa</button>` : "";
+}
+function abrirEdicion(id){
+  const r=DB.pruebas.find(x=>x.id===id); if(!r) return;
+  EDIT=id; QUIEN=r.persona; VIEW="agregar"; MODO="uno"; history.replaceState(null,"","#agregar"); render();
+  $("#fF").value=r.fecha; if(r.peso) $("#pfW").value=r.peso;
+  const TXT=new Set(["pull_kg","dips_kg","dips_reps","pull_reps"]);
+  document.querySelectorAll("input.cap").forEach(i=>{ const k=i.dataset.k; let v="";
+    if(k==="skill") v=r.skill||"";
+    else if(k==="run"){ const t=r.m.run_t, d=r.m.run_km; v = t ? mmss(t.v)+(d?` en ${d.v} km`:"") : ""; }
+    else if(r.m[k]){ const e=r.m[k]; v = TXT.has(k)&&e.raw ? e.raw : (e.v!=null ? String(e.v)+(e.liga&&!/liga/i.test(String(e.v))?` liga ${e.liga==="sí"?"":e.liga}`:"") : (e.raw||"")); }
+    i.value=v.trim(); i.oninput(); });
+  pintaUlt(); window.scrollTo(0,0);
+}
 function vAgregar(){
   const ppl=personas();
   let h=`<div class="card"><div class="fg">
@@ -335,7 +354,7 @@ function vAgregar(){
       <label class="f">Edad<input id="pfE" inputmode="numeric"></label>
       <label class="f">Estatura (cm o m)<input id="pfT" inputmode="decimal"></label>
       <label class="f">Peso hoy (kg)<input id="pfW" inputmode="decimal"></label></div></div>
-  <div class="card"><b>Sus resultados</b>
+  <div class="card"><b>Sus resultados</b><div id="ultP" class="sm" style="margin-top:6px"></div>
     <div class="fg" style="margin-top:8px"><label class="f">Fecha de la prueba<input type="date" id="fF" value="${hoy()}"></label></div>
     <div class="tabs2" style="margin-top:12px"><button data-modo="uno" class="${MODO==="uno"?"on":""}">✍️ Uno por uno</button><button data-modo="pegar" class="${MODO==="pegar"?"on":""}">📋 Pegar todo</button></div>
     <div id="mUno" style="display:${MODO==="uno"?"":"none"}"><div class="sm mut">Escribe lo que hizo en cada recuadro, como en el WhatsApp. Lo que no hizo, vacío. En gris, su marca anterior.</div>`;
@@ -361,7 +380,7 @@ function selPersona(p,ponerNombre){
   const pf=DB.perfiles[p]||{};
   $("#pfS").value=pf.sexo||""; $("#pfE").value=pf.nacimiento?new Date().getFullYear()-pf.nacimiento:""; $("#pfT").value=pf.estatura||""; $("#pfW").placeholder=pesoDe(p)||"";
   document.querySelectorAll("input.cap").forEach(i=>i.placeholder=anterior(p,i.dataset.k));
-  prevPega();
+  pintaUlt(); prevPega();
 }
 // Captura: un renglón por ejercicio, se escribe como en el WhatsApp
 const CAP=[
@@ -521,7 +540,7 @@ async function guardaTodo(){
     if(!p) return err("Falta el nombre de la persona");
     const m={}; let skill="";
     document.querySelectorAll("input.cap").forEach(i=>{ const o=capLee(i.dataset.k,i.value); if(o.skill) skill=o.skill; else for(const k in o) m[k]={...o[k], raw:o[k].raw||i.value.trim()}; });
-    if(Object.keys(m).length||skill) pruebas=[{persona:p, fecha, peso, skill, coach, m}];
+    if(Object.keys(m).length||skill) pruebas=[{persona:p, fecha, peso, skill, coach, m, ...(EDIT?{id:EDIT}:{})}];
   } else {
     prevPega(); pruebas=(PARSED||[]).map(r=>({...r, coach, peso: r.persona===p ? peso : null}));
   }
@@ -531,8 +550,13 @@ async function guardaTodo(){
   try{
     if(conPerfil){ let t=$("#pfT").value.replace(",","."); if(t&&Number(t)<3) t=Math.round(Number(t)*100); const e=$("#pfE").value;
       await enviar({accion:"perfil", persona:p, sexo:$("#pfS").value, nacimiento:e?new Date().getFullYear()-Number(e):null, estatura:t||null, peso}); }
+    // Una prueba por persona por fecha: si ya existe, se combina con ella (no se duplica)
+    pruebas = pruebas.map(x=>{ const ya = x.id ? DB.pruebas.find(r=>r.id===x.id) : DB.pruebas.find(r=>r.persona===x.persona&&r.fecha===x.fecha);
+      if(!ya) return x;
+      return {...x, id:ya.id, m: x.id ? x.m : {...ya.m, ...x.m}, skill: x.skill||(x.id?"":ya.skill)||"", peso: x.peso??ya.peso??null, coach: x.coach||ya.coach||""}; });
     if(pruebas.length) await enviar({accion:"guardar", pruebas});
-    msg.className="msg ok"; msg.textContent = pruebas.length ? `✅ Guardado: ${pruebas.map(r=>r.persona).join(", ")}.` : "✅ Datos de la persona guardados.";
+    const fueEdit=!!EDIT; EDIT=null; pintaUlt();
+    msg.className="msg ok"; msg.textContent = pruebas.length ? `✅ ${fueEdit?"Corregido":"Guardado"}: ${pruebas.map(r=>r.persona).join(", ")}.` : "✅ Datos de la persona guardados.";
     document.querySelectorAll("input.cap").forEach(i=>{ i.value=""; $("#eco_"+i.dataset.k).innerHTML=""; });
     $("#pega").value=""; $("#prev").innerHTML=""; $("#pfW").value="";
     await carga(false); const ppl=personas(); $("#lp").innerHTML=ppl.map(x=>`<option value="${esc(x)}">`).join("");
@@ -553,11 +577,13 @@ function vComo(){
 
 // ---------- Eventos y carga ----------
 document.addEventListener("click", async ev=>{
-  const b=ev.target.closest("[data-v],[data-p],[data-sel],[data-modo],[data-del],[data-quien]"); if(!b) return; ev.preventDefault();
+  const b=ev.target.closest("[data-v],[data-p],[data-sel],[data-modo],[data-del],[data-quien],[data-edit],[data-cancel]"); if(!b) return; ev.preventDefault();
   if(b.dataset.v){ VIEW=b.dataset.v; history.replaceState(null,"",VIEW==="tabla"?location.pathname:"#"+VIEW); render(); }
   else if(b.dataset.p||b.dataset.sel){ PSEL=b.dataset.p||b.dataset.sel; VIEW="persona"; history.replaceState(null,"","#"+encodeURIComponent(PSEL)); render(); }
   else if(b.dataset.modo){ MODO=b.dataset.modo; document.querySelectorAll("[data-modo]").forEach(x=>x.classList.toggle("on",x===b)); $("#mUno").style.display=MODO==="uno"?"":"none"; $("#mPega").style.display=MODO==="pegar"?"":"none"; }
-  else if(b.dataset.quien){ selPersona(b.dataset.quien,true); }
+  else if(b.dataset.quien){ EDIT=null; selPersona(b.dataset.quien,true); }
+  else if(b.dataset.edit){ abrirEdicion(b.dataset.edit); }
+  else if(b.dataset.cancel){ EDIT=null; document.querySelectorAll("input.cap").forEach(i=>{ i.value=""; i.oninput(); }); $("#fF").value=hoy(); pintaUlt(); }
   else if(b.dataset.del){
     const c=localStorage.mxCodigo || prompt("Código del grupo para borrar"); if(!c) return;
     if(!confirm("¿Borrar esta prueba?")) return;
