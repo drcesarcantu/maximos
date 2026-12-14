@@ -215,7 +215,7 @@ function vTabla(){
 }
 function faltanPerfiles(){
   const f = personas().filter(p=>!sexoDe(p)||edadDe(p)==null||!pesoDe(p));
-  return f.length ? `<br>Para filtrar por sexo, edad y peso falta completar el perfil de: <b>${f.map(esc).join(", ")}</b> (en ➕ Agregar › Mi perfil y peso).` : "";
+  return f.length ? `<br>Para filtrar por sexo, edad y peso falta completar el perfil de: <b>${f.map(esc).join(", ")}</b> (en ➕ Agregar, al elegir a la persona).` : "";
 }
 function vRanking(){
   const rel=$("#fRel").checked, ppl=personas().filter(enFiltro);
@@ -320,46 +320,50 @@ function textoIA(p){
 }
 
 // ---------- Agregar ----------
-let MODO="form";
+let MODO="uno", QUIEN=null;
 function vAgregar(){
   const ppl=personas();
-  let h=`<div class="tabs2"><button data-modo="form" class="${MODO==="form"?"on":""}">✍️ Capturar a una persona</button><button data-modo="pegar" class="${MODO==="pegar"?"on":""}">📋 Pegar del WhatsApp</button><button data-modo="perfil" class="${MODO==="perfil"?"on":""}">🧍 Mi perfil y peso</button></div>
-  <div class="card"><div class="fg"><label class="f">Código del grupo<input id="codigo" type="password" inputmode="numeric" value="${esc(localStorage.mxCodigo||"")}"></label>
-  <label class="f">Coach / quién anota<input id="coach" placeholder="Tu nombre" value="${esc(localStorage.mxCoach||"")}"></label></div>
-  <div class="sm mut" style="margin-top:8px">Cualquiera del grupo puede anotar a otra persona. Si el nombre no existe, se da de alta solo. Queda registrado quién la coacheó o anotó.</div></div>`;
-  if(MODO==="pegar") h+=`<div class="grid g2"><div class="card"><b>Pega el mensaje tal cual</b><div class="sm mut" style="margin:4px 0 8px">Uno o varios de una vez, con el formato de siempre: el nombre, luego «Pull Up: 1RM 25 Kg», «Burpees: 110 reps», etc. Lo que diga «no registrado», «NA» o «?» se ignora.</div>
-    <textarea id="pega" placeholder="MÁXIMOS Febrero 2027&#10;César&#10;Máximos Upper&#10;Pull Up: 1RM 27 Kg&#10;…"></textarea>
-    <div class="fg" style="margin-top:10px"><label class="f">Fecha de la prueba<input type="date" id="pFecha" value="${hoy()}"></label></div></div>
-    <div class="card prev"><b>Vista previa</b><div id="prev" class="sm mut" style="margin-top:8px">Pega el texto a la izquierda.</div>
-    <button class="pri" id="gPega" style="margin-top:10px" disabled>Guardar</button><div id="msgPega" class="msg"></div></div></div>`;
-  if(MODO==="form"){
-    h+=`<div class="card"><b>1. ¿Quién?</b><div class="ppl" style="margin:10px 0 6px">${ppl.map(p=>`<button data-quien="${esc(p)}" class="${p===QUIEN?"on":""}">${esc(p)}</button>`).join("")}</div>
-      <label class="f" style="max-width:320px">o persona nueva<input id="fP" placeholder="Nombre" value="${QUIEN&&!ppl.includes(QUIEN)?esc(QUIEN):""}"></label>
-      <div class="fg" style="margin-top:10px"><label class="f">Fecha de la prueba<input type="date" id="fF" value="${hoy()}"></label><label class="f">Peso corporal hoy (kg)<input id="fPeso" inputmode="decimal" placeholder="${pesoDe(QUIEN)||""}"></label></div></div>
-      <div class="card"><b>2. Escribe lo que hizo</b><div class="sm mut" style="margin:4px 0 4px">Como en el WhatsApp. Lo que no hizo, déjalo vacío. En gris, su marca anterior.</div>`;
-    for(const [s,sn] of SECS){
-      h+=`<div class="fsec">${sn}</div>`;
-      for(const c of CAP.filter(x=>x.s===s)){
-        h+=`<div class="caprow"><div><div>${c.n}</div><div class="sm mut">${esc(c.ej)}</div></div><div><input class="cap" data-k="${c.k}" placeholder="${esc(anterior(QUIEN,c.k))}" autocomplete="off"><div class="sm eco" id="eco_${c.k}"></div></div></div>`;
-      }
-    }
-    h+=`<div class="capbar"><button class="pri" id="gForm">Guardar</button><span id="msgForm" class="msg"></span></div></div>`;
+  let h=`<div class="card"><div class="fg">
+    <label class="f">Código del grupo<input id="codigo" type="password" inputmode="numeric" value="${esc(localStorage.mxCodigo||"")}"></label>
+    <label class="f">Quién anota (coach)<input id="coach" placeholder="Tu nombre" value="${esc(localStorage.mxCoach||"")}"></label></div></div>
+  <div class="card"><b>Persona que van a registrar</b>
+    <label class="f" style="margin-top:8px;max-width:360px">Nombre (si es nueva, se da de alta sola)<input id="fP" list="lp" placeholder="Escribe o toca un nombre" autocomplete="off"><datalist id="lp">${ppl.map(p=>`<option value="${esc(p)}">`).join("")}</datalist></label>
+    <div class="ppl" style="margin:10px 0 4px">${ppl.map(p=>`<button data-quien="${esc(p)}">${esc(p)}</button>`).join("")}</div>
+    <div class="sm mut" style="margin-top:6px">Sus datos (opcional, una sola vez; el peso cuando cambie):</div>
+    <div class="fg" style="margin-top:6px">
+      <label class="f">Sexo<select id="pfS"><option value="">—</option><option value="H">Hombre</option><option value="M">Mujer</option></select></label>
+      <label class="f">Edad<input id="pfE" inputmode="numeric"></label>
+      <label class="f">Estatura (cm o m)<input id="pfT" inputmode="decimal"></label>
+      <label class="f">Peso hoy (kg)<input id="pfW" inputmode="decimal"></label></div></div>
+  <div class="card"><b>Sus resultados</b>
+    <div class="fg" style="margin-top:8px"><label class="f">Fecha de la prueba<input type="date" id="fF" value="${hoy()}"></label></div>
+    <div class="tabs2" style="margin-top:12px"><button data-modo="uno" class="${MODO==="uno"?"on":""}">✍️ Uno por uno</button><button data-modo="pegar" class="${MODO==="pegar"?"on":""}">📋 Pegar todo</button></div>
+    <div id="mUno" style="display:${MODO==="uno"?"":"none"}"><div class="sm mut">Escribe lo que hizo en cada recuadro, como en el WhatsApp. Lo que no hizo, vacío. En gris, su marca anterior.</div>`;
+  for(const [s,sn] of SECS){
+    h+=`<div class="fsec">${sn}</div>`;
+    for(const c of CAP.filter(x=>x.s===s))
+      h+=`<div class="caprow"><div><div>${c.n}</div><div class="sm mut">${esc(c.ej)}</div></div><div><input class="cap" data-k="${c.k}" autocomplete="off"><div class="sm eco" id="eco_${c.k}"></div></div></div>`;
   }
-  if(MODO==="perfil") h+=`<div class="card"><div class="fg"><label class="f">Persona<input id="pfP" list="lp2"><datalist id="lp2">${ppl.map(p=>`<option value="${esc(p)}">`).join("")}</datalist></label>
-    <label class="f">Sexo<select id="pfS"><option value="">—</option><option value="H">Hombre</option><option value="M">Mujer</option></select></label>
-    <label class="f">Edad<input id="pfE" type="number" inputmode="numeric"></label><label class="f">Estatura (cm o m)<input id="pfT" inputmode="decimal" placeholder="173"></label>
-    <label class="f">Peso hoy (kg)<input id="pfW" type="number" step="0.1" inputmode="decimal"></label></div>
-    <div class="sm mut" style="margin-top:8px">El peso se guarda con la fecha de hoy y sirve para la fuerza relativa. También se puede anotar al capturar una prueba.</div>
-    <button class="pri" id="gPerfil" style="margin-top:12px">Guardar perfil</button><div id="msgPerfil" class="msg"></div></div>`;
+  h+=`</div><div id="mPega" style="display:${MODO==="pegar"?"":"none"}"><div class="sm mut" style="margin-bottom:8px">Pega sus resultados tal cual vienen en el WhatsApp. Si el texto trae varios nombres, se guardan todos.</div>
+    <textarea id="pega" placeholder="Pull Up: 1RM 25 Kg&#10;Dips: 1RM 35 Kg&#10;Broad Jump: 2.55m&#10;Burpees: 110 reps&#10;…"></textarea>
+    <div id="prev" class="sm mut prev" style="margin-top:10px"></div></div>
+    <div class="capbar"><button class="pri" id="gAll">Guardar</button><span id="msgAll" class="msg"></span></div></div>`;
   $("#main").innerHTML=h;
-  if(MODO==="pegar"){ $("#pega").oninput=prevPega; $("#pFecha").onchange=prevPega; $("#gPega").onclick=guardaPega; }
-  if(MODO==="form"){ $("#fP").oninput=e=>{ QUIEN=e.target.value.trim(); document.querySelectorAll("[data-quien]").forEach(b=>b.classList.remove("on")); };
-    document.querySelectorAll("input.cap").forEach(i=>i.oninput=()=>{ const o=capLee(i.dataset.k,i.value); $("#eco_"+i.dataset.k).innerHTML=i.value.trim()?(capTxt(o)||'<span class="down">no lo entendí</span>'):""; });
-    $("#gForm").onclick=guardaForm; }
-  if(MODO==="perfil"){ $("#pfP").onchange=()=>{ const p=$("#pfP").value.trim(), pf=DB.perfiles[p]||{}; $("#pfS").value=pf.sexo||""; $("#pfE").value=pf.nacimiento?new Date().getFullYear()-pf.nacimiento:""; $("#pfT").value=pf.estatura||""; $("#pfW").value=pesoDe(p)||""; }; $("#gPerfil").onclick=guardaPerfil; }
+  $("#fP").oninput=()=>selPersona($("#fP").value.trim(),false);
+  document.querySelectorAll("input.cap").forEach(i=>i.oninput=()=>{ const o=capLee(i.dataset.k,i.value); $("#eco_"+i.dataset.k).innerHTML=i.value.trim()?(capTxt(o)||'<span class="down">no lo entendí</span>'):""; });
+  $("#pega").oninput=prevPega; $("#fF").onchange=prevPega;
+  $("#gAll").onclick=guardaTodo;
+  if(QUIEN) selPersona(QUIEN,true);
+}
+function selPersona(p,ponerNombre){
+  QUIEN=p||null; if(ponerNombre) $("#fP").value=p||"";
+  document.querySelectorAll("[data-quien]").forEach(b=>b.classList.toggle("on",b.dataset.quien===p));
+  const pf=DB.perfiles[p]||{};
+  $("#pfS").value=pf.sexo||""; $("#pfE").value=pf.nacimiento?new Date().getFullYear()-pf.nacimiento:""; $("#pfT").value=pf.estatura||""; $("#pfW").placeholder=pesoDe(p)||"";
+  document.querySelectorAll("input.cap").forEach(i=>i.placeholder=anterior(p,i.dataset.k));
+  prevPega();
 }
 // Captura: un renglón por ejercicio, se escribe como en el WhatsApp
-let QUIEN=null;
 const CAP=[
   {k:"pull_kg",s:"upper",n:"Dominada 1RM",ej:"ej. 25 kg · 2 reps sin liga · 1 rep liga azul"},
   {k:"dips_kg",s:"upper",n:"Fondo 1RM",ej:"ej. 35 kg · 2 reps sin liga"},
@@ -464,7 +468,7 @@ function leeValor(k, v){
   out[k]={v:x, raw}; const lg=ligaDe(raw); if(lg) out[k].liga=lg;
   return out;
 }
-function parsea(texto, fechaDef){
+function parsea(texto, fechaDef, personaDef){
   const lines=texto.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
   let fecha=fechaDef, cur=null, sec="upper"; const res=[], avisos=[];
   for(const ln of lines){
@@ -478,7 +482,8 @@ function parsea(texto, fechaDef){
       if(!v.trim() && lbl.length<=25 && !/\d/.test(lbl)){ cur={persona:lbl.trim().replace(/\s+/g," "), fecha, skill:"", m:{}}; res.push(cur); sec="upper"; continue; }
       avisos.push(`No entendí: «${ln}»`); continue;
     }
-    if(!cur){ avisos.push(`Sin nombre antes de: «${ln}»`); continue; }
+    if(!cur && personaDef){ cur={persona:personaDef, fecha, skill:"", m:{}}; res.push(cur); }
+    if(!cur){ avisos.push(`Falta el nombre de la persona (arriba) antes de: «${ln}»`); continue; }
     const o=leeValor(k,v);
     if(o.skill) cur.skill=o.skill; else Object.assign(cur.m,o);
   }
@@ -487,46 +492,51 @@ function parsea(texto, fechaDef){
 }
 let PARSED=null;
 function prevPega(){
-  const {res,avisos}=parsea($("#pega").value, $("#pFecha").value);
-  PARSED=res; $("#gPega").disabled=!res.length;
-  if(!res.length){ $("#prev").innerHTML="Todavía no encuentro ninguna persona con resultados."; return; }
-  $("#prev").innerHTML = `<div class="mut" style="margin-bottom:8px">${res.length} persona(s) · fecha ${fmtFecha(res[0].fecha)}</div>` + res.map(r=>{
+  const el=$("#prev"); if(!el) return;
+  const {res,avisos}=parsea($("#pega").value, $("#fF").value, ($("#fP").value||"").trim());
+  PARSED=res;
+  if(!$("#pega").value.trim()){ el.innerHTML=""; return; }
+  if(!res.length){ el.innerHTML="Todavía no encuentro resultados."+(avisos.length?`<div class="msg err">${avisos.map(esc).join("<br>")}</div>`:""); return; }
+  el.innerHTML = `<div style="margin-bottom:8px">Así lo entendí · fecha ${fmtFecha(res[0].fecha)}</div>` + res.map(r=>{
     const nuevo=!personas().includes(r.persona);
-    return `<div class="p"><b>${esc(r.persona)}</b> ${nuevo?'<span class="chip warn">nuevo</span>':""} <span class="mut">${Object.keys(r.m).length} datos</span>${r.skill?` · Skill: ${esc(r.skill)}`:""}<div class="chips" style="margin-top:6px">${
+    return `<div class="p"><b>${esc(r.persona)}</b> ${nuevo?'<span class="chip warn">nueva</span>':""} <span class="mut">${Object.keys(r.m).length} datos</span>${r.skill?` · Skill: ${esc(r.skill)}`:""}<div class="chips" style="margin-top:6px">${
       M.map(m=>{ const e=val(r,m.k); return e?`<span class="chip">${m.n}: ${m.k==="run_pace"?(e.v?mmss(e.v)+"/km":esc(e.raw)):fmtVal(m,e,null,false)}</span>`:"" }).join("")}</div></div>`;
   }).join("") + (avisos.length?`<div class="msg err">${avisos.map(esc).join("<br>")}</div>`:"");
 }
 async function enviar(obj){
-  const codigo=$("#codigo").value.trim(); if(!codigo) throw new Error("Escribe el código del grupo");
+  const codigo=$("#codigo").value.trim(); if(!codigo) throw new Error("Escribe el código del grupo (arriba)");
   const body=new URLSearchParams({data:JSON.stringify({...obj,codigo})});
   const r=await fetch(API,{method:"POST",body}); const j=await r.json();
   if(!j.ok) throw new Error(j.error||"No se pudo guardar");
   localStorage.mxCodigo=codigo; const co=$("#coach")?.value.trim(); if(co) localStorage.mxCoach=co; return j;
 }
-async function guardaPega(){
-  const msg=$("#msgPega"); msg.className="msg"; msg.textContent="Guardando…"; $("#gPega").disabled=true;
-  try{ const co=$("#coach").value.trim(); const j=await enviar({accion:"guardar", pruebas:PARSED.map(r=>({...r,coach:co}))}); msg.className="msg ok"; msg.textContent=`✅ Guardadas ${j.guardadas} prueba(s).`; $("#pega").value=""; await carga(false); }
-  catch(e){ msg.className="msg err"; msg.textContent=e.message; $("#gPega").disabled=false; }
-}
-async function guardaForm(){
-  const msg=$("#msgForm"); const p=(QUIEN||$("#fP").value).trim(); if(!p){ msg.className="msg err"; msg.textContent="Elige o escribe a la persona (paso 1)"; return; }
-  const m={}; let skill="";
-  document.querySelectorAll("input.cap").forEach(i=>{ const o=capLee(i.dataset.k,i.value); if(o.skill) skill=o.skill; else for(const k in o) m[k]={...o[k], raw:o[k].raw||i.value.trim()}; });
-  if(!Object.keys(m).length&&!skill){ msg.className="msg err"; msg.textContent="Escribe al menos un ejercicio"; return; }
+async function guardaTodo(){
+  const msg=$("#msgAll"), err=t=>{ msg.className="msg err"; msg.textContent=t; };
+  const p=$("#fP").value.trim(), coach=$("#coach").value.trim(), fecha=$("#fF").value;
+  if(!$("#codigo").value.trim()) return err("Falta el código del grupo (arriba)");
+  if(!coach) return err("Falta quién anota (arriba)");
+  const w=$("#pfW").value.replace(",","."), peso = w ? Number(w) : null;
+  let pruebas=[];
+  if(MODO==="uno"){
+    if(!p) return err("Falta el nombre de la persona");
+    const m={}; let skill="";
+    document.querySelectorAll("input.cap").forEach(i=>{ const o=capLee(i.dataset.k,i.value); if(o.skill) skill=o.skill; else for(const k in o) m[k]={...o[k], raw:o[k].raw||i.value.trim()}; });
+    if(Object.keys(m).length||skill) pruebas=[{persona:p, fecha, peso, skill, coach, m}];
+  } else {
+    prevPega(); pruebas=(PARSED||[]).map(r=>({...r, coach, peso: r.persona===p ? peso : null}));
+  }
+  const conPerfil = p && ($("#pfS").value||$("#pfE").value||$("#pfT").value||w);
+  if(!pruebas.length && !conPerfil) return err(MODO==="uno"?"Escribe al menos un ejercicio":"Pega sus resultados");
   msg.className="msg"; msg.textContent="Guardando…";
-  try{ await enviar({accion:"guardar", pruebas:[{persona:p, fecha:$("#fF").value, peso:$("#fPeso").value||null, skill, coach:$("#coach").value.trim(), m}]});
-    msg.className="msg ok"; msg.textContent=`✅ Guardado: ${p}, ${Object.keys(m).length+(skill?1:0)} datos.`;
-    document.querySelectorAll("input.cap").forEach(i=>{ i.value=""; $("#eco_"+i.dataset.k).innerHTML=""; }); await carga(false); }
-  catch(e){ msg.className="msg err"; msg.textContent=e.message; }
-}
-async function guardaPerfil(){
-  const msg=$("#msgPerfil"), p=$("#pfP").value.trim(); if(!p){ msg.className="msg err"; msg.textContent="Falta el nombre"; return; }
-  const e=$("#pfE").value, w=$("#pfW").value;
   try{
-    let t=$("#pfT").value.replace(",","."); if(t && Number(t)<3) t=Math.round(Number(t)*100);
-    await enviar({accion:"perfil", persona:p, sexo:$("#pfS").value, nacimiento:e?new Date().getFullYear()-Number(e):null, estatura:t||null, peso:w||null});
-    msg.className="msg ok"; msg.textContent="✅ Perfil guardado."; await carga(false);
-  }catch(x){ msg.className="msg err"; msg.textContent=x.message; }
+    if(conPerfil){ let t=$("#pfT").value.replace(",","."); if(t&&Number(t)<3) t=Math.round(Number(t)*100); const e=$("#pfE").value;
+      await enviar({accion:"perfil", persona:p, sexo:$("#pfS").value, nacimiento:e?new Date().getFullYear()-Number(e):null, estatura:t||null, peso}); }
+    if(pruebas.length) await enviar({accion:"guardar", pruebas});
+    msg.className="msg ok"; msg.textContent = pruebas.length ? `✅ Guardado: ${pruebas.map(r=>r.persona).join(", ")}.` : "✅ Datos de la persona guardados.";
+    document.querySelectorAll("input.cap").forEach(i=>{ i.value=""; $("#eco_"+i.dataset.k).innerHTML=""; });
+    $("#pega").value=""; $("#prev").innerHTML=""; $("#pfW").value="";
+    await carga(false); const ppl=personas(); $("#lp").innerHTML=ppl.map(x=>`<option value="${esc(x)}">`).join("");
+  }catch(e){ err(e.message); }
 }
 function vComo(){
   $("#main").innerHTML=`<div class="card"><b>Cómo se calcula</b><ul class="lect">
@@ -546,8 +556,8 @@ document.addEventListener("click", async ev=>{
   const b=ev.target.closest("[data-v],[data-p],[data-sel],[data-modo],[data-del],[data-quien]"); if(!b) return; ev.preventDefault();
   if(b.dataset.v){ VIEW=b.dataset.v; history.replaceState(null,"",VIEW==="tabla"?location.pathname:"#"+VIEW); render(); }
   else if(b.dataset.p||b.dataset.sel){ PSEL=b.dataset.p||b.dataset.sel; VIEW="persona"; history.replaceState(null,"","#"+encodeURIComponent(PSEL)); render(); }
-  else if(b.dataset.modo){ MODO=b.dataset.modo; render(); }
-  else if(b.dataset.quien){ QUIEN=b.dataset.quien; render(); }
+  else if(b.dataset.modo){ MODO=b.dataset.modo; document.querySelectorAll("[data-modo]").forEach(x=>x.classList.toggle("on",x===b)); $("#mUno").style.display=MODO==="uno"?"":"none"; $("#mPega").style.display=MODO==="pegar"?"":"none"; }
+  else if(b.dataset.quien){ selPersona(b.dataset.quien,true); }
   else if(b.dataset.del){
     const c=localStorage.mxCodigo || prompt("Código del grupo para borrar"); if(!c) return;
     if(!confirm("¿Borrar esta prueba?")) return;
