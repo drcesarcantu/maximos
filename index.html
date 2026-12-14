@@ -21,6 +21,8 @@ button.pri{background:var(--ac);color:#111;border-color:var(--ac);font-weight:70
 button:disabled{opacity:.5}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
 .grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.g3{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.grid>*{min-width:0}.card{min-width:0}nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+@media(max-width:600px){.g2{grid-template-columns:1fr}.secbars .r{grid-template-columns:90px 1fr 32px}}
 .mut{color:var(--mut)}.sm{font-size:12px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .chip{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--mut)}
@@ -41,7 +43,7 @@ td.b1{color:var(--gold);font-weight:700}td.b2{color:var(--silver)}td.b3{color:va
 .pod{display:flex;flex-direction:column;gap:6px}
 .pod .row{display:flex;align-items:center;gap:10px}
 .pod .n{width:22px;text-align:center;font-weight:700}
-.bar{flex:1;height:8px;background:var(--card2);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);border-radius:99px}
+.bar{flex:1;min-width:60px;height:8px;background:var(--card2);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);border-radius:99px}
 .pp h2{margin:0;font-size:22px}
 .big{font-size:30px;font-weight:800;letter-spacing:-1px}
 .kv{display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;font-size:13px;align-items:center}
@@ -129,22 +131,22 @@ function pruebasDe(p){ return DB.pruebas.filter(r=>r.persona===p).sort((a,b)=>a.
 function pesoDe(p){ const s = pruebasDe(p).filter(r=>r.peso); return s.length ? s[s.length-1].peso : null; }
 // Valor de una prueba para un ejercicio: {v, liga, var, raw} o null
 function val(r,k){
-  if(k==="run_pace"){ const t=r.m.run_t?.v, d=r.m.run_km?.v; if(t&&d) return {v:t/d, raw:`${mmss(t)} en ${d} km`}; if(t) return {v:null, raw:r.m.run_t.raw||mmss(t)}; return null; }
+  if(k==="run_pace"){ const t=r.m.run_t?.v, d=r.m.run_km?.v; if(t&&d) return {v:t/d, raw:`${mmss(t)} en ${d} km`, sospechoso: t/d<180}; if(t) return {v:null, raw:r.m.run_t.raw||mmss(t)}; return null; }
   const e = r.m[k]; return e ? e : null;
 }
 // Último valor de cada ejercicio (el más reciente que exista)
 function ultimo(p,k){ const s=pruebasDe(p); for(let i=s.length-1;i>=0;i--){ const e=val(s[i],k); if(e && (e.v!=null||e.raw)) return {...e, fecha:s[i].fecha, peso:s[i].peso||pesoDe(p)}; } return null; }
-function serie(p,k){ return pruebasDe(p).map(r=>({f:r.fecha, e:val(r,k), peso:r.peso||pesoDe(p)})).filter(x=>x.e&&x.e.v!=null&&!x.e.liga); }
+function serie(p,k){ return pruebasDe(p).map(r=>({f:r.fecha, e:val(r,k), peso:r.peso||pesoDe(p)})).filter(x=>x.e&&x.e.v!=null&&!x.e.liga&&!x.e.sospechoso); }
 // Valor comparable (relativo al peso si aplica)
 function comparable(m,e,peso,rel){
-  if(!e||e.v==null||e.liga) return null;
+  if(!e||e.v==null||e.liga||e.sospechoso) return null;
   if(rel && m.kg){ if(!peso) return null; return m.kg==="lastre" ? (peso+e.v)/peso : e.v/peso; }
   return e.v;
 }
 function fmtVal(m,e,peso,rel){
   if(!e) return "—";
   if(e.v==null) return `<span class="liga" title="${esc(e.raw)}">${esc(e.raw||"—")}</span>`;
-  if(m.k==="run_pace") return mmss(e.v);
+  if(m.k==="run_pace") return e.sospechoso ? `<span class="liga" title="${esc(e.raw)}: más rápido que un ritmo de élite">⚠ ${mmss(e.v)} revisar</span>` : mmss(e.v);
   if(e.liga) return `<span class="liga" title="Con liga ${esc(e.liga)}">${e.v} 🟢</span>`;
   if(rel && m.kg){ const c=comparable(m,e,peso,true); return c==null?`<span class="mut" title="Falta peso corporal">${e.v} kg</span>`:`${c.toFixed(2)}×`; }
   const v = m.dec? e.v.toFixed(m.dec) : e.v;
@@ -164,6 +166,7 @@ function rank(m, ppl, rel){
   const rows = ppl.map(p=>{ const e=ultimo(p,m.k); return {p, e, c:comparable(m,e,e?.peso,rel)}; }).filter(x=>x.e);
   const ok = rows.filter(x=>x.c!=null).sort((a,b)=> m.dir>0 ? b.c-a.c : a.c-b.c);
   const asist = rows.filter(x=>x.c==null);
+  ok.forEach((x,i)=>{ x.pos = (i && ok[i-1].c===x.c) ? ok[i-1].pos : i; });   // empatados comparten lugar
   return {ok, asist};
 }
 
@@ -196,7 +199,7 @@ function vTabla(){
   for(const [s,sn] of SECS){
     h+=`<tr class="sec"><td colspan="${ppl.length+1}">${sn}</td></tr>`;
     for(const m of M.filter(x=>x.s===s)){
-      const {ok}=rank(m,ppl,rel), pos=Object.fromEntries(ok.map((x,i)=>[x.p,i]));
+      const {ok}=rank(m,ppl,rel), pos=Object.fromEntries(ok.map(x=>[x.p,x.pos]));
       h+=`<tr><td>${m.n}</td>${ppl.map(p=>{const e=ultimo(p,m.k);const i=pos[p];return `<td class="${i===0?"b1":i===1?"b2":i===2?"b3":""}">${fmtVal(m,e,e?.peso,rel)}</td>`}).join("")}</tr>`;
     }
   }
@@ -214,9 +217,10 @@ function vRanking(){
   for(const m of M){
     const {ok,asist}=rank(m,ppl,rel); if(!ok.length&&!asist.length) continue;
     const best=ok[0]?.c, worst=ok[ok.length-1]?.c;
+    const pctDe = c => m.dir>0 ? (best? c/best : 0) : (worst===best ? 1 : 0.15 + 0.85*(worst-c)/(worst-best));
     h+=`<div class="card"><div class="mut sm">${SECS.find(s=>s[0]===m.s)[1]}</div><b>${m.n}</b>${rel&&m.kg?' <span class="chip">× peso</span>':""}<div class="pod" style="margin-top:10px">`;
-    ok.forEach((x,i)=>{ const pct = m.dir>0 ? (best?x.c/best:0) : (x.c?best/x.c:0);
-      h+=`<div class="row"><span class="n">${["🥇","🥈","🥉"][i]||i+1}</span><span style="width:80px">${esc(x.p)}</span><span class="bar"><i style="width:${Math.max(4,pct*100)}%"></i></span><span style="width:70px;text-align:right">${fmtVal(m,x.e,x.e.peso,rel)}</span></div>`; });
+    ok.forEach(x=>{ const pct = pctDe(x.c);
+      h+=`<div class="row"><span class="n">${["🥇","🥈","🥉"][x.pos]||x.pos+1}</span><span style="width:64px;overflow:hidden;text-overflow:ellipsis">${esc(x.p)}</span><span class="bar"><i style="width:${Math.max(4,pct*100)}%"></i></span><span style="min-width:58px;text-align:right;white-space:nowrap">${fmtVal(m,x.e,x.e.peso,rel)}</span></div>`; });
     asist.forEach(x=>{ h+=`<div class="row sm mut"><span class="n">·</span><span style="width:80px">${esc(x.p)}</span><span style="flex:1">${fmtVal(m,x.e,x.e.peso,rel)}</span></div>`; });
     h+=`</div></div>`;
   }
@@ -229,7 +233,10 @@ function indices(p){
     const xs=[];
     for(const m of M.filter(x=>x.s===s)){
       const {ok}=rank(m,ppl,false); const me=ok.find(x=>x.p===p); if(!me||!ok.length) continue;
-      const best=ok[0].c; xs.push(m.dir>0 ? (best? me.c/best : 0) : (me.c? best/me.c : 0));
+      // Con lastre se compara la carga total (peso corporal + lastre); sin peso registrado se asume 70 kg.
+      const ci = x => m.kg==="lastre" ? (x.e.peso||70)+x.c : x.c;
+      const vals=ok.map(ci), best = m.dir>0 ? Math.max(...vals) : Math.min(...vals), mine=ci(me);
+      xs.push(m.dir>0 ? (best? mine/best : 0) : (mine? best/mine : 0));
     }
     out[s]= xs.length ? Math.round(xs.reduce((a,b)=>a+b,0)/xs.length*100) : null;
   }
@@ -237,8 +244,10 @@ function indices(p){
 }
 function lectura(p){
   const ppl=personas(), L=[], fuertes=[], debiles=[];
-  for(const m of M){ const {ok}=rank(m,ppl,false); if(ok.length<3) continue; const i=ok.findIndex(x=>x.p===p); if(i<0) continue;
-    if(i===0) fuertes.push(m.n); else if(i===ok.length-1) debiles.push(m.n); }
+  for(const m of M){ const {ok}=rank(m,ppl,false); if(ok.length<3) continue; const me=ok.find(x=>x.p===p); if(!me) continue;
+    const top=ok[0].c, bot=ok[ok.length-1].c, nBot=ok.filter(x=>x.c===bot).length;
+    if(me.c===top && ok.filter(x=>x.c===top).length<=2) fuertes.push(m.n);
+    else if(me.c===bot && top!==bot && nBot<=2) debiles.push(m.n); }
   if(fuertes.length) L.push(`💪 <b>El mejor del equipo en:</b> ${fuertes.join(", ")}.`);
   if(debiles.length) L.push(`🎯 <b>Último lugar del equipo en:</b> ${debiles.join(", ")}. Ahí está la ganancia más rápida.`);
   const u=k=>ultimo(p,k)?.v;
@@ -250,7 +259,7 @@ function lectura(p){
   const pu=u("pushups"); const np = pu!=null&&nivelPush(pu,sx,ed); if(np) L.push(`📏 <b>Lagartijas para su edad y sexo:</b> ${np} (tabla ACSM).`);
   const br=u("broad"); const nb = br!=null&&nivelBroad(br,sx); if(nb) L.push(`📏 <b>Salto largo para su sexo:</b> ${nb}.`);
   for(const k of ["squat3","hexdl3"]){ const v=u(k); const n=v!=null&&nivelFuerza(k,v,ps,sx); if(n) L.push(`📏 <b>${MK[k].n}:</b> ${n}.`); }
-  const rp=u("run_pace"); if(rp&&rp<180) L.push(`⚠️ <b>Revisar el trote:</b> da un ritmo de ${mmss(rp)}/km, más rápido que un ritmo de élite. Seguramente el tiempo o la distancia están mal capturados.`);
+  const rp=ultimo(p,"run_pace"); if(rp&&rp.sospechoso) L.push(`⚠️ <b>Revisar el trote:</b> da un ritmo de ${mmss(rp.v)}/km, más rápido que un ritmo de élite. Seguramente el tiempo o la distancia están mal capturados.`);
   const pr=progreso(p); if(pr.length){ const sube=pr.filter(x=>x.mej>0).length; L.push(`📈 <b>Contra su prueba anterior:</b> mejoró en ${sube} de ${pr.length} ejercicios (promedio ${prom(pr.map(x=>x.mej))>=0?"+":""}${prom(pr.map(x=>x.mej)).toFixed(0)}%).`); }
   if(!sx||ed==null||!ps) L.push(`ℹ️ <b>Falta completar ${[!sx&&"sexo",ed==null&&"edad",!ps&&"peso"].filter(Boolean).join(", ")}</b> para compararse con su edad y sexo y calcular la fuerza relativa a su peso.`);
   return L;
@@ -298,7 +307,7 @@ function textoIA(p){
   for(const r of pruebasDe(p)){ t+=`\nPrueba ${r.fecha}${r.peso?` (peso ${r.peso} kg)`:""}${r.skill?` · Skill: ${r.skill}`:""}\n`;
     for(const m of M){ const e=val(r,m.k); if(e) t+=`- ${m.n}: ${m.k==="run_pace"?(e.v?mmss(e.v)+"/km ("+e.raw+")":e.raw):(e.raw||e.v+" "+m.u)}${e.liga?" [con liga "+e.liga+"]":""}\n`; } }
   t+=`\nPromedios del equipo (${personas().length} personas):\n`;
-  for(const m of M){ const xs=personas().map(x=>ultimo(x,m.k)).filter(e=>e&&e.v!=null&&!e.liga).map(e=>e.v); if(xs.length) t+=`- ${m.n}: ${m.k==="run_pace"?mmss(prom(xs))+"/km":prom(xs).toFixed(1)+" "+m.u}\n`; }
+  for(const m of M){ const xs=personas().map(x=>ultimo(x,m.k)).filter(e=>e&&e.v!=null&&!e.liga&&!e.sospechoso).map(e=>e.v); if(xs.length) t+=`- ${m.n}: ${m.k==="run_pace"?mmss(prom(xs))+"/km":prom(xs).toFixed(1)+" "+m.u}\n`; }
   return t;
 }
 
@@ -480,9 +489,8 @@ function vComo(){
 // ---------- Eventos y carga ----------
 document.addEventListener("click", async ev=>{
   const b=ev.target.closest("[data-v],[data-p],[data-sel],[data-modo],[data-del]"); if(!b) return; ev.preventDefault();
-  if(b.dataset.v){ VIEW=b.dataset.v; render(); }
-  else if(b.dataset.p){ PSEL=b.dataset.p; VIEW="persona"; render(); }
-  else if(b.dataset.sel){ PSEL=b.dataset.sel; render(); }
+  if(b.dataset.v){ VIEW=b.dataset.v; history.replaceState(null,"",VIEW==="tabla"?location.pathname:"#"+VIEW); render(); }
+  else if(b.dataset.p||b.dataset.sel){ PSEL=b.dataset.p||b.dataset.sel; VIEW="persona"; history.replaceState(null,"","#"+encodeURIComponent(PSEL)); render(); }
   else if(b.dataset.modo){ MODO=b.dataset.modo; render(); }
   else if(b.dataset.del){
     const c=localStorage.mxCodigo || prompt("Código del grupo para borrar"); if(!c) return;
@@ -494,11 +502,12 @@ document.addEventListener("click", async ev=>{
 ["#fSexo","#fEdad","#fPeso","#fRel","#fCoach"].forEach(s=>$(s).addEventListener("change",render));
 async function carga(rend=true){
   try{ const j=await fetch(API,{cache:"no-store"}).then(r=>r.json()); DB={pruebas:j.pruebas||[], perfiles:j.perfiles||{}}; }
-  catch(e){ $("#sub").textContent="No se pudo conectar con el servidor de datos."; return; }
+  catch(e){ $("#sub").textContent="No se pudo conectar con el servidor de datos ("+e.message+"). Reintenta en un momento."; return; }
   const cs=[...new Set(DB.pruebas.map(r=>r.coach).filter(Boolean))].sort(), fc=$("#fCoach"), cv=fc.value;
   fc.innerHTML=`<option value="">Cualquier coach</option>`+cs.map(c=>`<option ${c===cv?"selected":""}>${esc(c)}</option>`).join("");
   if(rend||VIEW!=="agregar") render(); else { const ppl=personas(); $("#sub").textContent=`${ppl.length} personas`; }
 }
+{ const h=decodeURIComponent(location.hash.slice(1)); if(["ranking","persona","agregar","como"].includes(h)) VIEW=h; else if(h){ PSEL=h; VIEW="persona"; } }
 carga();
 </script>
 </body>
