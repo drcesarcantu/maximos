@@ -102,8 +102,10 @@ const M = [
   {k:"hexdl3",   s:"lower", n:"Hex bar DL 3RM", u:"kg", dir:1, kg:"carga"},
   {k:"burpees",  s:"res", n:"Burpees", u:"reps", dir:1},
   {k:"jsquat",   s:"res", n:"Jump squat", u:"reps", dir:1},
-  {k:"pistol_izq",s:"res", n:"Pistol izq", u:"reps", dir:1, var:true},
-  {k:"pistol_der",s:"res", n:"Pistol der", u:"reps", dir:1, var:true},
+  {k:"pistol_izq",s:"res", n:"Pistol izq", u:"reps", dir:1},
+  {k:"pistol_der",s:"res", n:"Pistol der", u:"reps", dir:1},
+  {k:"bulg_izq", s:"res", n:"Búlgara izq", u:"reps", dir:1},
+  {k:"bulg_der", s:"res", n:"Búlgara der", u:"reps", dir:1},
   {k:"pushups",  s:"res", n:"Lagartijas", u:"reps", dir:1},
   {k:"dips_reps",s:"res", n:"Fondos", u:"reps", dir:1, liga:true},
   {k:"pull_reps",s:"res", n:"Dominadas", u:"reps", dir:1, liga:true},
@@ -204,7 +206,7 @@ function vTabla(){
     }
   }
   h+=`<tr class="sec"><td colspan="${ppl.length+1}">Skill</td></tr><tr><td>Skill</td>${ppl.map(p=>{const s=pruebasDe(p).filter(r=>r.skill).pop();return `<td class="sm">${esc(s?.skill||"—")}</td>`}).join("")}</tr>`;
-  h+=`</tbody></table></div><div class="sm mut">🥇 dorado, 🥈 plata, 🥉 bronce por ejercicio. 🟢 = con liga (no compite en el podio). En movilidad de hombro y en ritmo de trote, menos es mejor. ${faltanPerfiles()}</div>`;
+  h+=`</tbody></table></div><div class="sm mut">🥇 dorado, 🥈 plata, 🥉 bronce por ejercicio. 🟢 = con liga (no compite en el podio). En movilidad de hombro y en ritmo de trote, menos es mejor. Pistol y búlgara van separadas. ${faltanPerfiles()}</div>`;
   $("#main").innerHTML=h;
 }
 function faltanPerfiles(){
@@ -253,7 +255,8 @@ function lectura(p){
   const u=k=>ultimo(p,k)?.v;
   const asim=(a,b,n,lim,menos)=>{ const x=u(a),y=u(b); if(x==null||y==null) return; const d=Math.abs(x-y); if(d>=lim){ const peor = menos ? (x>y?"derecho":"izquierdo") : (x<y?"derecho":"izquierdo"); L.push(`⚖️ <b>Asimetría en ${n}:</b> ${d.toFixed(0)} cm de diferencia; el lado ${peor} está más limitado.`);} };
   asim("hom_der","hom_izq","hombro",5,true); asim("tob_der","tob_izq","tobillo",3,false);
-  const pi=u("pistol_izq"), pd=u("pistol_der"); if(pi&&pd&&Math.abs(pi-pd)/Math.max(pi,pd)>=0.2) L.push(`⚖️ <b>Pierna más débil:</b> la ${pi<pd?"izquierda":"derecha"} (${Math.min(pi,pd)} contra ${Math.max(pi,pd)} reps en pistol).`);
+  for(const [a,b,n] of [["pistol_izq","pistol_der","pistol"],["bulg_izq","bulg_der","búlgara"]]){
+    const pi=u(a), pd=u(b); if(pi&&pd&&Math.abs(pi-pd)/Math.max(pi,pd)>=0.2) L.push(`⚖️ <b>Pierna más débil:</b> la ${pi<pd?"izquierda":"derecha"} (${Math.min(pi,pd)} contra ${Math.max(pi,pd)} reps en ${n}).`); }
   const tb=[u("tob_der"),u("tob_izq")].filter(x=>x!=null); if(tb.length&&Math.min(...tb)<10) L.push(`🦶 <b>Tobillo:</b> por debajo de 10 cm en la prueba de rodilla a la pared, el valor que suele tomarse como normal. Limita la sentadilla profunda y la pistol.`);
   const sx=sexoDe(p), ed=edadDe(p), ps=pesoDe(p);
   const pu=u("pushups"); const np = pu!=null&&nivelPush(pu,sx,ed); if(np) L.push(`📏 <b>Lagartijas para su edad y sexo:</b> ${np} (tabla ACSM).`);
@@ -371,6 +374,7 @@ function campo(lbl, sec){
   if(/sin esfuerzo/.test(l)) return "sr_sin";
   if(/burpee/.test(l)) return "burpees";
   if(/jump ?squat/.test(l)) return "jsquat";
+  if(/bulgar/.test(l)) return "bulg";
   if(/pistol/.test(l)) return "pistol";
   if(/push ?ups?|lagartija/.test(l)) return "pushups";
   return null;
@@ -395,13 +399,14 @@ function leeValor(k, v){
     if(d) out.run_km={v:Number(d[1].replace(",",".")), raw};
     return out;
   }
-  if(k==="pistol"){
-    const n=norm(raw), b=/bulg/.test(n)?"búlgara":"";
-    for(const [lado,key] of [["izq","pistol_izq"],["der","pistol_der"]]){
+  if(k==="pistol"||k==="bulg"){
+    // «bulg» en el renglón → va a Búlgara; si no, es pistol real
+    const n=norm(raw), pre=(k==="bulg"||/bulg/.test(n))?"bulg":"pistol";
+    for(const lado of ["izq","der"]){
       const m=n.match(new RegExp("(\\d+)\\s*(?:bulg\\w*\\s*)?"+lado)) || n.match(new RegExp(lado+"\\w*\\s*(?:bulg\\w*\\s*)?(\\d+)"));
-      if(m) out[key]={v:Number(m[1]), var:b, raw};
+      if(m) out[pre+"_"+lado]={v:Number(m[1]), raw};
     }
-    if(!out.pistol_izq&&!out.pistol_der){ const x=numDe(raw); if(x!=null){ out.pistol_izq={v:x,var:b,raw}; out.pistol_der={v:x,var:b,raw}; } }
+    if(!out[pre+"_izq"]&&!out[pre+"_der"]){ const x=numDe(raw); if(x!=null){ out[pre+"_izq"]={v:x,raw}; out[pre+"_der"]={v:x,raw}; } }
     return out;
   }
   let x=numDe(raw); if(x==null) return out;
