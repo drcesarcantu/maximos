@@ -293,7 +293,15 @@ function vPersona(){
     <span class="chip">${pf.sexo==="H"?"Hombre":pf.sexo==="M"?"Mujer":"sexo ?"}</span><span class="chip">${ed!=null?ed+" años":"edad ?"}</span>
     <span class="chip">${ps?ps+" kg":"peso ?"}</span><span class="chip">${pf.estatura?pf.estatura+" cm":"estatura ?"}</span>
     <span class="chip">${prs.length} prueba${prs.length===1?"":"s"}</span>${skill?`<span class="chip ac">Skill: ${esc(skill)}</span>`:""}</div>
-    <div class="secbars">${SECS.map(([s,sn])=>`<div class="r"><span>${sn}</span><span class="bar"><i style="width:${ix[s]??0}%"></i></span><b>${ix[s]??"—"}</b></div>`).join("")}</div>
+    <button class="sm" id="edBtn">✏️ Editar sus datos</button>
+    <div id="edPf" style="display:none;margin:10px 0" class="card"><div class="fg">
+      <label class="f">Sexo<select id="pfS"><option value="">—</option><option value="H" ${pf.sexo==="H"?"selected":""}>Hombre</option><option value="M" ${pf.sexo==="M"?"selected":""}>Mujer</option></select></label>
+      <label class="f">Edad<input id="pfE" inputmode="numeric" value="${ed??""}"></label>
+      <label class="f">Estatura (cm o m)<input id="pfT" inputmode="decimal" value="${pf.estatura||""}"></label>
+      <label class="f">Peso hoy (kg)<input id="pfW" inputmode="decimal" placeholder="${ps||""}"></label>
+      <label class="f">Código del grupo<input id="codigo" type="password" inputmode="numeric" value="${esc(localStorage.mxCodigo||"")}"></label></div>
+      <button class="pri" id="edGuardar" style="margin-top:10px">Guardar datos</button> <span id="edMsg" class="msg"></span></div>
+    <div class="secbars" style="margin-top:12px">${SECS.map(([s,sn])=>`<div class="r"><span>${sn}</span><span class="bar"><i style="width:${ix[s]??0}%"></i></span><b>${ix[s]??"—"}</b></div>`).join("")}</div>
     <div class="sm mut" style="margin-top:6px">Índice 0–100 por área: su marca contra la mejor del equipo (100 = el mejor en todo).</div></div>
     <div class="card"><b>Lectura automática</b><ul class="lect">${lectura(p).map(x=>`<li>${x}</li>`).join("")||"<li class='mut'>Todavía no hay suficientes datos.</li>"}</ul>
     <div style="margin-top:12px" class="chips"><button id="copiaIA">📋 Copiar datos para preguntarle a la IA</button><span class="sm mut" id="copiaMsg"></span></div></div></div>`;
@@ -306,6 +314,13 @@ function vPersona(){
   }
   h+=`</div></div><div class="card"><b>Historial de pruebas</b><div class="tbl" style="margin-top:8px"><table><thead><tr><th>Fecha</th><th>Peso</th><th>Coach / anotó</th><th>Resultados</th><th></th></tr></thead><tbody>${prs.slice().reverse().map(r=>`<tr><td>${fmtFecha(r.fecha)}</td><td>${r.peso?r.peso+" kg":"—"}</td><td>${esc(r.coach||"—")}</td><td>${Object.keys(r.m).length} datos</td><td style="white-space:nowrap"><button class="sm" data-edit="${r.id}">✏️ Corregir</button> <button class="sm" data-del="${r.id}">Borrar</button></td></tr>`).join("")}</tbody></table></div></div>`;
   $("#main").innerHTML=h;
+  $("#edBtn").onclick=()=>{ const d=$("#edPf"); d.style.display=d.style.display==="none"?"":"none"; };
+  $("#edGuardar").onclick=async()=>{ const msg=$("#edMsg");
+    try{ msg.className="msg"; msg.textContent="Guardando…";
+      let t=$("#pfT").value.replace(",","."); if(t&&Number(t)<3) t=Math.round(Number(t)*100); const e=$("#pfE").value, w=$("#pfW").value.replace(",",".");
+      await enviar({accion:"perfil", persona:p, sexo:$("#pfS").value, nacimiento:e?new Date().getFullYear()-Number(e):null, estatura:t||null, peso:w?Number(w):null});
+      await carga(); }
+    catch(x){ msg.className="msg err"; msg.textContent=x.message; } };
   $("#copiaIA").onclick=()=>{ navigator.clipboard.writeText(textoIA(p)).then(()=>$("#copiaMsg").textContent="Copiado. Pégalo en ChatGPT o Claude."); };
 }
 function textoIA(p){
@@ -528,7 +543,7 @@ async function guardaTodo(){
   const msg=$("#msgAll"), err=t=>{ msg.className="msg err"; msg.textContent=t; };
   const p=$("#fP").value.trim(), coach=$("#coach").value.trim(), fecha=$("#fF").value;
   if(!$("#codigo").value.trim()) return err("Falta el código del grupo (arriba)");
-  if(!coach) return err("Falta quién anota (arriba)");
+
   const w=$("#pfW").value.replace(",","."), peso = w ? Number(w) : null;
   let pruebas=[];
   if(MODO==="uno"){
@@ -541,6 +556,7 @@ async function guardaTodo(){
   }
   const conPerfil = p && ($("#pfS").value||$("#pfE").value||$("#pfT").value||w);
   if(!pruebas.length && !conPerfil) return err(MODO==="uno"?"Escribe al menos un ejercicio":"Pega sus resultados");
+  if(pruebas.length && !coach) return err("Falta quién anota (arriba)");
   msg.className="msg"; msg.textContent="Guardando…";
   try{
     if(conPerfil){ let t=$("#pfT").value.replace(",","."); if(t&&Number(t)<3) t=Math.round(Number(t)*100); const e=$("#pfE").value;
